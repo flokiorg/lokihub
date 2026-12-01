@@ -188,7 +188,7 @@ Migration of the database is currently experimental. Please make a backup before
 2. Update the `DATABASE_URI` to your destination e.g. `postgresql://myuser:mypass@localhost:5432/nwc`
 3. Run the migration:
 
-   go run cmd/db_migrate/main.go -from .data/nwc.db -to postgresql://myuser:mypass@localhost:5432/nwc
+   go run ./cmd/db_migrate -from .data/nwc.db -to postgresql://myuser:mypass@localhost:5432/nwc
 
 ## Node-specific backend parameters
 
