@@ -13,14 +13,14 @@ COPY frontend ./frontend
 RUN echo "Building frontend with base path $BASE_PATH"
 RUN cd frontend && yarn install --network-timeout 3000000 && yarn build:http
 
-# Pinned by digest (golang:1.26.10) - see frontend stage's comment above for why.
+# Pinned by digest (golang:1.26.11) - see frontend stage's comment above for why.
 # Was golang:1.24, which no longer builds this repo at all: go.mod requires
 # go >= 1.26.1 and GOTOOLCHAIN=local in this image can't satisfy that. Re-bumped
 # from the 1.26.5 this digest used to resolve to when go.mod's own `go` directive
 # moved to 1.26.8 (nmilat migration, PR #90) for the same reason, and again to
-# 1.26.9 when nmilat v0.5.0-rc.17 started requiring it, and to 1.26.10 for
-# GO-2026-6809.
-FROM golang@sha256:3745f1aa11822297b79113f5e84ce2bffeb039734571c39855809cfe9e5d7be6 AS builder
+# 1.26.9 when nmilat v0.5.0-rc.17 started requiring it, to 1.26.10 for
+# GO-2026-6809, and to 1.26.11 for GO-2026-6859.
+FROM golang@sha256:dd1390438221f8eeb6ac8d2c298a22a55a7212a09d2e66bee100f6103e036d62 AS builder
 
 ARG TARGETPLATFORM
 ARG BUILDPLATFORM
@@ -57,7 +57,7 @@ RUN GOARCH=$(echo "$TARGETPLATFORM" | cut -d'/' -f2) go build \
    -o main cmd/http/main.go
 
 RUN GOARCH=$(echo "$TARGETPLATFORM" | cut -d'/' -f2) go build \
-   -o db_migrate cmd/db_migrate/main.go
+   -o db_migrate ./cmd/db_migrate
 
 # Stdio bridge for AI assistants that only run local programs.
 RUN GOARCH=$(echo "$TARGETPLATFORM" | cut -d'/' -f2) go build \

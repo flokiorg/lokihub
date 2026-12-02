@@ -162,8 +162,16 @@ func LaunchWailsApp(app *WailsApp, assets embed.FS, appIcon []byte, trayIcon []b
 	StartDevServer(app.svc.GetConfig().GetEnv().Port, app.httpSvc.RegisterSharedRoutes)
 
 	opts := windowOptions(assets, appIcon, NewAssetHandler(app.httpSvc))
+	// Opt-in MCP loopback listener (off unless LOKIHUB_MCP_LOOPBACK_PORT is set);
+	// NewAssetHandler has registered the routes, so the MCP server exists.
+	stopMCP := app.startMCPLoopback()
 	opts.OnStartup = func(ctx context.Context) {
 		app.startup(ctx, trayIcon)
+	}
+	opts.OnShutdown = func(ctx context.Context) {
+		if stopMCP != nil {
+			stopMCP()
+		}
 	}
 	opts.OnBeforeClose = func(ctx context.Context) bool {
 		return app.onBeforeClose(ctx)

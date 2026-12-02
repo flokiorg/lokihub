@@ -20,19 +20,19 @@ hub to services the user has explicitly selected.
   exceeds the owner's limit. Owners can pause all assistants, edit, rename,
   rotate the key of or revoke each one, and see an activity log. Connect by
   link and key, by OAuth 2.1 sign-in, from the desktop app's local access, or
-  through the new `lokihub-mcp` stdio program shipped in every release. (#N)
+  through the new `lokihub-mcp` stdio program shipped in every release. (#235)
 - Adds the LSP back-office and cash withdraw settings as assistant tools,
-  behind the same approvals. (#N)
+  behind the same approvals. (#235)
 - Redesigns the interface: a Home dashboard, grouped sidebar with Circles as a
   first-class section, cash and circle dashboards with coverage and allocation
   meters, a two-pane Settings with an accent picker, listing Reopen and
   Republish, a Discoverability panel showing where a circle is published, and
-  a mobile layout. (#N)
+  a mobile layout. (#235)
 - Accepts NIP-CASH Pre-Authorisation grants on the private transport: a bill
   holder can delegate a read method (`cash_status`, `cash_withdraw_quote`) to
   another key, which then reads the bill without the bearer connection secret.
   The hub accepts the grant in place of a bill proof only when the item's slice
-  proof is signed by the grant's named delegate. (#N)
+  proof is signed by the grant's named delegate. (#235)
 - Adds a Settings button to rotate the private-transport inbox key, so a leaked
   inbox key can be replaced from the UI; the retired key stays valid for the
   request-freshness window. (#223)
@@ -90,10 +90,10 @@ hub to services the user has explicitly selected.
 ### Changed
 
 - Listings live with their hub: the separate Listings page is gone and the
-  listing form opens from the hub. (#N)
+  listing form opens from the hub. (#235)
 - Unlock, start and backup are rate-limited per route and per real client;
   behind a reverse proxy, set `LOKIHUB_TRUSTED_PROXIES` to the proxy's address
-  so clients are told apart (default: loopback). (#N)
+  so clients are told apart (default: loopback). (#235)
 - Reads the native chain identity — unit, ticker and block-explorer label/URL —
   from the configured `native_asset` instead of hardcoded Flokicoin values, so a
   fork can retarget the chain with no code change; the embedded default is
@@ -167,8 +167,11 @@ hub to services the user has explicitly selected.
 
 ### Fixed
 
+- Fixes the Docker image failing to build at `db_migrate`.
+- Fixes the desktop app never starting the AI assistants' local listener, so the saved
+  port and the environment setting had no effect.
 - LSPS1 order and LSPS5 webhook calls no longer crash when the liquidity
-  service is not running. (#N)
+  service is not running. (#235)
 - Fixes an unpaid LSPS1 `get_order` reporting FAILED on a still-CREATED order: the
   order's `expires_at` was never loaded, so every unpaid order looked expired. (#228)
 - Fixes LSPS5 webhooks: `set_webhook` no longer defaults to the LSP-rejected `https`
@@ -178,17 +181,17 @@ hub to services the user has explicitly selected.
 - Lets a `connection_key` (web-identity) recipient read its own `cash_status`
   row: the hub now scopes "mine" to that slice via the item's verified
   attestation, as `cash_withdraw_quote` already does, instead of returning
-  `NOT_FOUND` under every scope. (#N)
+  `NOT_FOUND` under every scope. (#235)
 - Spends a `cash_transfer`/`cash_consolidate` `request_id` once authorization
   passes, before the per-signer rate-limit check, matching `cash_withdraw`; a
-  rate-limited call no longer leaves its id reusable. (#N)
+  rate-limited call no longer leaves its id reusable. (#235)
 - Omits a `create_circle_wallet` whose target is not a Circle Wallet Hub,
-  instead of answering `NOT_IMPLEMENTED`, per §Serving an Envelope I2. (#N)
+  instead of answering `NOT_IMPLEMENTED`, per §Serving an Envelope I2. (#235)
 - Answers a retryable `INTERNAL` for a paid/minted on-chain order looked up
-  during a chain-scan outage past `pay_by`, instead of reporting a stale state. (#N)
+  during a chain-scan outage past `pay_by`, instead of reporting a stale state. (#235)
 - Renders the full desktop tray icon: the SVG's offset `viewBox` had collapsed
   the art to a corner at tray sizes; it is re-centered with padding and drawn as
-  a macOS template image so it tints to light and dark menu bars. (#N)
+  a macOS template image so it tints to light and dark menu bars. (#235)
 - Fixes the LSP order-detail timeline and the LSPS1 `get_order` `funded_at`,
   which stamped every lifecycle event with the order's creation time; the
   per-state transition times (paid, funded, completed) are now persisted and
@@ -246,11 +249,13 @@ hub to services the user has explicitly selected.
 
 ### Security
 
+- Builds with Go 1.26.11 (GO-2026-6859) and a gorilla/websocket with random mask keys
+  (GO-2026-6278), and bumps nmilat to v0.5.0-rc.55, which size-limits a relay's messages.
 - Refuses an LSP's order invoice unless it charges exactly the quoted total
-  and pays the LSP's own node. (#N)
-- Validates explorer proxy paths and caps explorer responses at 4 MiB. (#N)
+  and pays the LSP's own node. (#235)
+- Validates explorer proxy paths and caps explorer responses at 4 MiB. (#235)
 - Forbids framing of every page (`frame-ancestors 'none'`), and answers unknown
-  API, MCP and OAuth paths with 404 instead of the web app. (#N)
+  API, MCP and OAuth paths with 404 instead of the web app. (#235)
 - Breaking: lokihub makes no outbound connection to an external URL unless the
   user selected it under Settings → Services — nothing is hardcoded, not even
   relays, and a fresh hub connects to nothing until the user picks services.
