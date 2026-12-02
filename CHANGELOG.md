@@ -249,6 +249,8 @@ hub to services the user has explicitly selected.
 
 ### Security
 
+- Drops `github.com/docker/docker` and its four open advisories, which have no fix: the
+  lspd integration tests use the `moby/moby` client instead.
 - Builds with Go 1.26.11 (GO-2026-6859) and a gorilla/websocket with random mask keys
   (GO-2026-6278), and bumps nmilat to v0.5.0-rc.55, which size-limits a relay's messages.
 - Refuses an LSP's order invoice unless it charges exactly the quoted total

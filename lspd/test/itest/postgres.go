@@ -11,10 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/docker/docker/api/types/container"
-	dockerimage "github.com/docker/docker/api/types/image"
-	"github.com/docker/docker/client"
-	"github.com/docker/go-connections/nat"
+	cerrdefs "github.com/containerd/errdefs"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/network"
+	"github.com/moby/moby/client"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -56,7 +56,7 @@ func (c *PostgresContainer) Start(ctx context.Context) error {
 		return nil
 	}
 
-	c.cli, err = client.NewClientWithOpts(client.FromEnv)
+	c.cli, err = client.New(client.FromEnv)
 	if err != nil {
 		return fmt.Errorf("could not create docker client: %w", err)
 	}
@@ -69,7 +69,7 @@ func (c *PostgresContainer) Start(ctx context.Context) error {
 		}
 	}
 
-	err = c.cli.ContainerStart(ctx, c.id, container.StartOptions{})
+	_, err = c.cli.ContainerStart(ctx, c.id, client.ContainerStartOptions{})
 	if err != nil {
 		c.cli.Close()
 		return fmt.Errorf("failed to start docker container '%s': %w", c.id, err)
@@ -78,17 +78,17 @@ func (c *PostgresContainer) Start(ctx context.Context) error {
 
 HealthCheck:
 	for {
-		inspect, err := c.cli.ContainerInspect(ctx, c.id)
+		inspect, err := c.cli.ContainerInspect(ctx, c.id, client.ContainerInspectOptions{})
 		if err != nil {
-			c.cli.ContainerStop(ctx, c.id, container.StopOptions{})
+			c.cli.ContainerStop(ctx, c.id, client.ContainerStopOptions{})
 			c.cli.Close()
 			return fmt.Errorf("failed to inspect container '%s' during healthcheck: %w", c.id, err)
 		}
 
-		status := inspect.State.Health.Status
+		status := inspect.Container.State.Health.Status
 		switch status {
 		case "unhealthy":
-			c.cli.ContainerStop(ctx, c.id, container.StopOptions{})
+			c.cli.ContainerStop(ctx, c.id, client.ContainerStopOptions{})
 			c.cli.Close()
 			return fmt.Errorf("container '%s' unhealthy", c.id)
 		case "healthy":
@@ -119,13 +119,13 @@ HealthCheck:
 
 func (c *PostgresContainer) initialize(ctx context.Context) error {
 	image := "postgres:15"
-	_, _, err := c.cli.ImageInspectWithRaw(ctx, image)
+	_, err := c.cli.ImageInspect(ctx, image)
 	if err != nil {
-		if !client.IsErrNotFound(err) {
+		if !cerrdefs.IsNotFound(err) {
 			return fmt.Errorf("could not find docker image '%s': %w", image, err)
 		}
 
-		pullReader, err := c.cli.ImagePull(ctx, image, dockerimage.PullOptions{})
+		pullReader, err := c.cli.ImagePull(ctx, image, client.ImagePullOptions{})
 		if err != nil {
 			return fmt.Errorf("failed to pull docker image '%s': %w", image, err)
 		}
@@ -137,7 +137,7 @@ func (c *PostgresContainer) initialize(ctx context.Context) error {
 		}
 	}
 
-	createResp, err := c.cli.ContainerCreate(ctx, &container.Config{
+	createResp, err := c.cli.ContainerCreate(ctx, client.ContainerCreateOptions{Config: &container.Config{
 		Image: image,
 		Cmd: []string{
 			"postgres",
@@ -155,17 +155,13 @@ func (c *PostgresContainer) initialize(ctx context.Context) error {
 			Timeout:  time.Second,
 			Retries:  10,
 		},
-	}, &container.HostConfig{
-		PortBindings: nat.PortMap{
-			"5432/tcp": []nat.PortBinding{
+	}, HostConfig: &container.HostConfig{
+		PortBindings: network.PortMap{
+			network.MustParsePort("5432/tcp"): []network.PortBinding{
 				{HostPort: strconv.FormatUint(uint64(c.port), 10)},
 			},
 		},
-	},
-		nil,
-		nil,
-		"",
-	)
+	}})
 
 	if err != nil {
 		return fmt.Errorf("failed to create docker container: %w", err)
@@ -190,7 +186,7 @@ func (c *PostgresContainer) Stop(ctx context.Context) error {
 	}
 
 	defer c.cli.Close()
-	err := c.cli.ContainerStop(ctx, c.id, container.StopOptions{})
+	_, err := c.cli.ContainerStop(ctx, c.id, client.ContainerStopOptions{})
 	c.isStarted = false
 	return err
 }
@@ -198,18 +194,19 @@ func (c *PostgresContainer) Stop(ctx context.Context) error {
 func (c *PostgresContainer) Cleanup(ctx context.Context) error {
 	c.mtx.Lock()
 	defer c.mtx.Unlock()
-	cli, err := client.NewClientWithOpts(client.FromEnv)
+	cli, err := client.New(client.FromEnv)
 	if err != nil {
 		return err
 	}
 	defer cli.Close()
-	return cli.ContainerRemove(ctx, c.id, container.RemoveOptions{
+	_, err = cli.ContainerRemove(ctx, c.id, client.ContainerRemoveOptions{
 		Force: true,
 	})
+	return err
 }
 
 func (c *PostgresContainer) monitorLogs(ctx context.Context) {
-	i, err := c.cli.ContainerLogs(ctx, c.id, container.LogsOptions{
+	i, err := c.cli.ContainerLogs(ctx, c.id, client.ContainerLogsOptions{
 		ShowStderr: true,
 		ShowStdout: true,
 		Timestamps: false,
