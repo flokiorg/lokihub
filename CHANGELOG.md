@@ -82,11 +82,11 @@ hub to services the user has explicitly selected.
   codes, recent notes, an edit form and plain-text posting); signing stays on
   the backend so the node key never reaches the browser. (#129)
 - Accepts `nconnection1…`, npub or NIP-05 for recipients, and shows saved
-  Identity Authorities by profile instead of a hex pubkey. (a3ae647d)
+  Identity Authorities by profile instead of a hex pubkey. (a3ae647d) (#239)
 - Warns at start when flnd runs without `keysend-hold-time`, which Circle
   Wallets need to refuse a keysend over a member's cap. (#170)
 - Runs the Windows desktop app frameless with its own window controls, and hides
-  the macOS title bar. (8a3e6e7b)
+  the macOS title bar. (8a3e6e7b) (#239)
 - Adds an "Open data folder" button to the desktop app's startup-error and
   critical-error screens, so the app-data folder (database, config, logs) can
   be opened when something goes wrong. (#215)
@@ -113,16 +113,16 @@ hub to services the user has explicitly selected.
 - Reorganizes the Cash Hub creation form into clearer sections — the per-bill
   cap and expiry stay prominent while the economics knobs (min transfer, redeem
   fee, retention) move under one Advanced section — and keeps the Create button
-  disabled until a name and budget are set.
+  disabled until a name and budget are set. (#239)
 - Reorganizes the Circle Wallet creation form so the wallet budget stays
-  visible, while renewal, expiry, fees and the hub-wide caps sit under Advanced.
+  visible, while renewal, expiry, fees and the hub-wide caps sit under Advanced. (#239)
 - Adds a live membership preview beside the Circle Wallet creation form that
-  summarizes who publishes the follow set and lists its members as you edit.
+  summarizes who publishes the follow set and lists its members as you edit. (#239)
 - Formats on-chain amounts, fee rates, block-explorer link labels and localized
   unit labels and the chain name from the hub's configurable native asset (name,
   ticker, base/sub units, decimals, explorer label from `GET /api/hub/info`)
   instead of hardcoded Flokicoin values, so an operator can rebrand the chain
-  with no code change.
+  with no code change. (#239)
 - Breaking: renames the chain-branded hub-info/rate API to chain-neutral names
   (`/api/loki/rates` → `/api/rates`, `/api/loki/info` → `/api/hub/info`,
   `/api/loki/faq` → `/api/hub/faq`) so lokihub reads generically across
@@ -152,13 +152,13 @@ hub to services the user has explicitly selected.
   `circle/`, and `hubclock`, `appversion`, `ratesoracle`, `utils`, `lspservice`
   and `nostr/models` are renamed, merged or split. An architecture test now
   guards the layering. **Packagers:** the release-version linker flag is now
-  `-X 'github.com/flokiorg/lokihub/internal/buildinfo.Tag=<version>'`.
+  `-X 'github.com/flokiorg/lokihub/internal/buildinfo.Tag=<version>'`. (#239)
 - Localises the LSP operator console: every screen and the service-status card
   now resolve their labels, titles and messages through a new `lsp` i18n
   namespace across all eight locales, with no change to layout or behaviour. (#222)
 - Relabels the Cash Hub's budget and expiry controls and copy from "wallet" to
   "Cash Bill" (Lokicash) across all eight locales, so the UI names the token a
-  recipient actually holds; the Circle Hub's "wallet" wording is unchanged.
+  recipient actually holds; the Circle Hub's "wallet" wording is unchanged. (#239)
 
 ### Removed
 
@@ -182,17 +182,17 @@ hub to services the user has explicitly selected.
 - Makes the AI assistants, listing Reopen and Republish, the Cash Hubs totals
   and the LSP console work in the desktop app, whose router refused their calls.
   Shows an error when the assistants page cannot load, instead of default
-  settings.
+  settings. (#239)
 - Counts the node's balance once on Home, where cash hub and circle balances
-  were added on top of the balance they are part of.
+  were added on top of the balance they are part of. (#239)
 - Judges a Cash Hub's coverage in the list by what its bills hold, so a fully
-  minted hub no longer reads as underfunded.
+  minted hub no longer reads as underfunded. (#239)
 - Counts members' balances in the circle list's Held and backing figures, which
-  only covered each circle's free funds.
+  only covered each circle's free funds. (#239)
 - Shows which circles accept new members or are closing in the circle list, whose
-  Accepting filter always counted none.
+  Accepting filter always counted none. (#239)
 - Refuses an assistant key lifetime that is negative or over 365 days; a negative
-  one made a key that never expires.
+  one made a key that never expires. (#239)
 - Stops LSPS1 order and LSPS5 webhook calls from crashing when the liquidity
   service is not running. (#235)
 - Fixes an unpaid LSPS1 `get_order` reporting FAILED on a still-CREATED order: the
@@ -218,16 +218,16 @@ hub to services the user has explicitly selected.
 - Fixes the LSP order-detail timeline and the LSPS1 `get_order` `funded_at`,
   which stamped every lifecycle event with the order's creation time; the
   per-state transition times (paid, funded, completed) are now persisted and
-  reported as the real times.
+  reported as the real times. (#239)
 - Falls back to the LSPS1 payment state when an LSP returns an empty
-  `order_state`, so the channel-order screen never shows a blank status.
+  `order_state`, so the channel-order screen never shows a blank status. (#239)
 - Shows the LSP dashboard's liquidity as unavailable (—) when the node or its
-  wallet balance cannot be reached, instead of a placeholder 5 FLC figure.
+  wallet balance cannot be reached, instead of a placeholder 5 FLC figure. (#239)
 - Shows a loading indicator instead of a raw "TODO" debug string on the channel
-  order screen when an order is in an unhandled transitional state.
+  order screen when an order is in an unhandled transitional state. (#239)
 - Returns a proper internal error from the LSP's LSPS1 `get_order` when the order
   lookup fails for a reason other than the order not existing, instead of always
-  reporting "order not found".
+  reporting "order not found". (#239)
 - Connects to a node that reports its network as `main` or `test` (the short
   names lokid and Bitcoin Core use); such a node was refused at startup with a
   spurious "the node is on another chain" error. (#213)
@@ -274,9 +274,9 @@ hub to services the user has explicitly selected.
 - Builds with Go 1.26.12 and a gorilla/websocket with random mask keys
   (GO-2026-6278), and bumps nmilat to v0.5.0, which size-limits a relay's messages. (#236)
 - Accepts only JSON on `/api/unlock`, `/api/start` and `/api/backup`: an XML body
-  skipped the rate limit, so passwords could be guessed without a limit.
+  skipped the rate limit, so passwords could be guessed without a limit. (#239)
 - Accepts plain IP addresses in `LOKIHUB_TRUSTED_PROXIES` and logs entries it
-  cannot read, which it used to drop silently.
+  cannot read, which it used to drop silently. (#239)
 - Refuses an LSP's order invoice unless it charges exactly the quoted total
   and pays the LSP's own node. A refused order is not saved, so its invoice cannot
   be paid from the order history. (#235)
