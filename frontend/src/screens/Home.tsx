@@ -32,6 +32,7 @@ import { useBalances } from "src/hooks/useBalances";
 import { useInfo } from "src/hooks/useInfo";
 import { useListings } from "src/hooks/useListings";
 import { useTransactions } from "src/hooks/useTransactions";
+import { splitNodeFunds } from "src/lib/nodeFunds";
 import OnboardingChecklist from "src/screens/wallet/OnboardingChecklist";
 
 import AppAlert from "src/components/home/alerts/AppAlert";
@@ -197,13 +198,11 @@ function Home() {
     return <Loading />;
   }
 
-  const walletMloki = balances.lightning.totalSpendable;
-  const cashMloki = cashStats?.balance_mloki ?? 0;
-  const circleMloki = (circleApps?.apps ?? []).reduce(
-    (sum, a) => sum + (a.balance || 0),
-    0
+  const { totalMloki, walletMloki, cashMloki, circleMloki } = splitNodeFunds(
+    balances.lightning.totalSpendable,
+    cashStats,
+    circleApps?.apps ?? []
   );
-  const totalMloki = walletMloki + cashMloki + circleMloki;
   const pct = (v: number) => (totalMloki > 0 ? (v / totalMloki) * 100 : 0);
 
   const activeListings = (listings ?? []).filter((l) => l.phase !== "deleted");

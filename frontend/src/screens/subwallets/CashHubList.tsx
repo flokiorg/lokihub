@@ -21,6 +21,7 @@ import ResponsiveLinkButton from "src/components/ResponsiveLinkButton";
 import { Fab } from "src/components/redesign/Fab";
 import { CoverageBadge } from "src/components/cash/CashHubOverview";
 import { Input } from "src/components/ui/input";
+import { cashHubState } from "src/lib/nodeFunds";
 import { cn } from "src/lib/utils";
 import {
   CashCoverage,
@@ -111,21 +112,6 @@ export function CashHubList() {
 
   const cashHubApps = appsData.apps.filter((app) => app.kind === "cash_hub");
 
-  // Per-hub outstanding/backing so each row can show "in circulation", the
-  // backing it holds, and a coverage verdict — the "rows that carry state" the
-  // redesign asks for. Keyed by app id from the one /cash-stats call.
-  const perHub = new Map(
-    (stats?.per_hub ?? []).map((h) => [h.hub_app_id, h])
-  );
-  const hubState = (appId: number, backingMloki: number) => {
-    const outstanding = perHub.get(appId)?.outstanding_mloki ?? 0;
-    return {
-      outstanding,
-      backing: backingMloki,
-      shortfall: Math.max(0, outstanding - backingMloki),
-    };
-  };
-
   if (!cashHubApps.length) {
     return (
       <div className="grid gap-4">
@@ -155,12 +141,12 @@ export function CashHubList() {
       if (query && !app.name.toLowerCase().includes(query.toLowerCase())) {
         return false;
       }
-      const { outstanding, shortfall } = hubState(app.id, app.balance);
+      const state = cashHubState(stats, app.id);
       if (statusFilter === "active") {
-        return outstanding > 0;
+        return !!state && state.outstanding > 0;
       }
       if (statusFilter === "underfunded") {
-        return shortfall > 0;
+        return !!state && state.shortfall > 0;
       }
       return true;
     })
@@ -338,7 +324,7 @@ export function CashHubList() {
           </p>
         ) : (
           visibleHubs.map((app) => {
-            const s = hubState(app.id, app.balance);
+            const s = cashHubState(stats, app.id);
             return (
               <Link
                 key={app.id}
@@ -355,18 +341,22 @@ export function CashHubList() {
                   </p>
                 </div>
                 <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-end">
-                  <CoverageBadge
-                    outstandingMloki={s.outstanding}
-                    shortfallMloki={s.shortfall}
-                  />
-                  <div className="text-end">
-                    <p className="text-muted-foreground text-xs">
-                      {t("cashHubs.inCirculation")}
-                    </p>
-                    <p className="sensitive slashed-zero text-sm font-medium">
-                      <FormattedFlokicoinAmount amount={s.outstanding} />
-                    </p>
-                  </div>
+                  {s && (
+                    <>
+                      <CoverageBadge
+                        outstandingMloki={s.outstanding}
+                        shortfallMloki={s.shortfall}
+                      />
+                      <div className="text-end">
+                        <p className="text-muted-foreground text-xs">
+                          {t("cashHubs.inCirculation")}
+                        </p>
+                        <p className="sensitive slashed-zero text-sm font-medium">
+                          <FormattedFlokicoinAmount amount={s.outstanding} />
+                        </p>
+                      </div>
+                    </>
+                  )}
                   <div className="text-end">
                     <p className="text-muted-foreground text-xs">
                       {t("cashHubs.backing")}

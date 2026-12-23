@@ -6,15 +6,16 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/flokiorg/lokihub/logger"
 	"github.com/labstack/echo/v4"
 )
 
-// TrustedProxiesEnv lists the reverse proxies (CIDRs, comma-separated) whose
-// X-Forwarded-For hop the hub believes. Default: loopback only — the bundled
-// same-host proxy. A deployment whose proxy reaches the hub over a private
-// network (e.g. docker) must list that network explicitly; anything else is
-// treated as a direct client and its forwarded headers are ignored
-// (GHSA-246p, pentest D PD-7).
+// TrustedProxiesEnv lists the reverse proxies (IP addresses or CIDRs,
+// comma-separated) whose X-Forwarded-For hop the hub believes. Default:
+// loopback only — the bundled same-host proxy. A deployment whose proxy reaches
+// the hub over a private network (e.g. docker) must list that network
+// explicitly; anything else is treated as a direct client and its forwarded
+// headers are ignored (GHSA-246p, pentest D PD-7).
 const TrustedProxiesEnv = "LOKIHUB_TRUSTED_PROXIES"
 
 var (
@@ -28,13 +29,41 @@ func trustedProxies() []*net.IPNet {
 		if strings.TrimSpace(spec) == "" {
 			spec = "127.0.0.0/8,::1/128"
 		}
-		for _, c := range strings.Split(spec, ",") {
-			if _, n, err := net.ParseCIDR(strings.TrimSpace(c)); err == nil {
-				trustedNets = append(trustedNets, n)
-			}
+		var invalid []string
+		trustedNets, invalid = parseTrustedProxies(spec)
+		for _, entry := range invalid {
+			logger.Logger.Warn().Str("entry", entry).
+				Msg(TrustedProxiesEnv + ": ignoring an entry that is neither an IP address nor a CIDR")
 		}
 	})
 	return trustedNets
+}
+
+// parseTrustedProxies reads a comma-separated list of IP addresses and CIDRs,
+// a bare address meaning that one host. invalid holds the entries that are
+// neither; empty ones are skipped.
+func parseTrustedProxies(spec string) (nets []*net.IPNet, invalid []string) {
+	for _, entry := range strings.Split(spec, ",") {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		if _, n, err := net.ParseCIDR(entry); err == nil {
+			nets = append(nets, n)
+			continue
+		}
+		ip := net.ParseIP(entry)
+		if ip == nil {
+			invalid = append(invalid, entry)
+			continue
+		}
+		if v4 := ip.To4(); v4 != nil {
+			ip = v4
+		}
+		bits := len(ip) * 8
+		nets = append(nets, &net.IPNet{IP: ip, Mask: net.CIDRMask(bits, bits)})
+	}
+	return nets, invalid
 }
 
 func isTrustedProxy(ip net.IP) bool {

@@ -801,6 +801,12 @@ func (api *api) GetApp(ctx context.Context, dbApp *db.App) *App {
 
 	if dbApp.Kind == db.AppKindCircleHub {
 		response.CircleIdentity = api.circleIdentitySummaryForApp(ctx, dbApp.ID, true)
+		if allocated, err := api.circleAllocatedMloki([]uint{dbApp.ID}); err != nil {
+			logger.Logger.Error().Err(err).Uint("app_id", dbApp.ID).Msg("Failed to total the circle's member balances")
+		} else {
+			held := allocated[dbApp.ID]
+			response.CircleAllocatedMloki = &held
+		}
 		if cfg, cfgErr := api.appsSvc.GetCircleHubConfig(dbApp.ID); cfgErr == nil {
 			response.CircleMaxExpSecs = &cfg.MaxExpSecs
 			response.CircleFeesPpm = &cfg.FeesPpm
@@ -1086,6 +1092,18 @@ func (api *api) ListApps(limit uint64, offset uint64, filters ListAppsFilters, o
 		permissionsMap[perm.AppId] = append(permissionsMap[perm.AppId], perm)
 	}
 
+	circleHubIDs := []uint{}
+	for _, app := range dbApps {
+		if app.Kind == db.AppKindCircleHub {
+			circleHubIDs = append(circleHubIDs, app.ID)
+		}
+	}
+	circleAllocated, err := api.circleAllocatedMloki(circleHubIDs)
+	if err != nil {
+		logger.Logger.Error().Err(err).Msg("Failed to total the circles' member balances")
+		return nil, err
+	}
+
 	apiApps := []App{}
 	for _, dbApp := range dbApps {
 		walletPubkey := api.keys.GetNostrPublicKey()
@@ -1116,6 +1134,13 @@ func (api *api) ListApps(limit uint64, offset uint64, filters ListAppsFilters, o
 
 		if dbApp.Kind == db.AppKindCircleHub {
 			apiApp.CircleIdentity = api.circleIdentitySummaryForApp(context.Background(), dbApp.ID, false)
+			allocated := circleAllocated[dbApp.ID]
+			apiApp.CircleAllocatedMloki = &allocated
+			if cfg, cfgErr := api.appsSvc.GetCircleHubConfig(dbApp.ID); cfgErr == nil {
+				accepting := cfg.AcceptingJoins == nil || *cfg.AcceptingJoins
+				apiApp.CircleAccepting = &accepting
+				apiApp.CircleTeardownRequestedAt = cfg.TeardownRequestedAt
+			}
 		}
 
 		var budgetPermission *db.AppPermission
@@ -3669,8 +3694,9 @@ const maxExplorerResponse = 4 << 20
 
 // safeExplorerEndpoint accepts an API path (with an optional query string) for
 // the configured explorer, refusing anything that could step outside its /api
-// tree or retarget the request: traversal, scheme/authority tricks, fragments,
-// backslashes, whitespace and control characters.
+// tree or retarget the request: traversal (also percent-encoded),
+// scheme/authority tricks, fragments, backslashes, whitespace and control
+// characters.
 func safeExplorerEndpoint(e string) bool {
 	if e == "" || e[0] != '/' || len(e) > 512 {
 		return false
@@ -3678,6 +3704,12 @@ func safeExplorerEndpoint(e string) bool {
 	path := e
 	if i := strings.IndexByte(e, '?'); i >= 0 {
 		path = e[:i]
+	}
+	// %2e is a dot to any server that normalises the path before routing it,
+	// and %25 an escape that decodes to another one. No API path needs either.
+	lower := strings.ToLower(path)
+	if strings.Contains(lower, "%2e") || strings.Contains(lower, "%25") {
+		return false
 	}
 	if strings.Contains(path, "..") || strings.Contains(path, "//") || strings.ContainsAny(e, "@#\\") {
 		return false

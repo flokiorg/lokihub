@@ -68,9 +68,12 @@ export type CreatedAssistant = {
 export function useAIAssistants() {
   const [assistants, setAssistants] = useState<AIAssistant[]>([]);
   const [pending, setPending] = useState<AIPendingAction[]>([]);
-  const [controls, setControls] = useState<AIControls>({});
+  // undefined until the first successful load: nothing may be shown as the
+  // current setting (such as "not paused") before it is known.
+  const [controls, setControls] = useState<AIControls>();
   const [activity, setActivity] = useState<AIActivity[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string>();
 
   const reload = useCallback(async () => {
     try {
@@ -84,6 +87,9 @@ export function useAIAssistants() {
       setPending(p ?? []);
       setControls(c ?? {});
       setActivity(act ?? []);
+      setLoadError(undefined);
+    } catch (error) {
+      setLoadError((error as Error).message);
     } finally {
       setLoading(false);
     }
@@ -102,8 +108,8 @@ export function useAIAssistants() {
   }, [reload]);
 
   const revoke = useCallback(
-    async (appPubkey: string) => {
-      await request(`/api/apps/${appPubkey}`, { method: "DELETE" });
+    async (appId: number) => {
+      await request(`/api/apps/${appId}`, { method: "DELETE" });
       await reload();
     },
     [reload]
@@ -137,6 +143,7 @@ export function useAIAssistants() {
     controls,
     activity,
     loading,
+    loadError,
     reload,
     revoke,
     decide,

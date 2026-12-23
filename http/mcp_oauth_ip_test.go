@@ -1,7 +1,9 @@
 package http
 
 import (
+	"net"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"github.com/labstack/echo/v4"
@@ -29,6 +31,27 @@ func TestOAuthClientIP(t *testing.T) {
 		got, _ := oauthClientIP(e.NewContext(req, httptest.NewRecorder()))
 		if got != c.want {
 			t.Errorf("remote=%s xff=%q → %s, want %s", c.remote, c.xff, got, c.want)
+		}
+	}
+}
+
+// LOKIHUB_TRUSTED_PROXIES takes bare addresses as well as CIDRs, and reports
+// what it cannot read instead of dropping it silently.
+func TestParseTrustedProxies(t *testing.T) {
+	nets, invalid := parseTrustedProxies(" 10.0.0.5, 172.18.0.0/16,, 2001:db8::7 ,::ffff:10.0.0.6,proxy.local,10.0.0.0/33")
+	if want := []string{"proxy.local", "10.0.0.0/33"}; !slices.Equal(invalid, want) {
+		t.Errorf("invalid = %q, want %q", invalid, want)
+	}
+	trusted := func(ip string) bool {
+		return slices.ContainsFunc(nets, func(n *net.IPNet) bool { return n.Contains(net.ParseIP(ip)) })
+	}
+	for ip, want := range map[string]bool{
+		"10.0.0.5": true, "10.0.0.6": true, "10.0.0.7": false,
+		"172.18.3.4": true, "172.19.0.1": false,
+		"2001:db8::7": true, "2001:db8::8": false,
+	} {
+		if trusted(ip) != want {
+			t.Errorf("trusted(%s) = %v, want %v", ip, !want, want)
 		}
 	}
 }

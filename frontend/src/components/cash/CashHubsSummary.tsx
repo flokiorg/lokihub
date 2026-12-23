@@ -86,7 +86,7 @@ export function CashHubsSummary({ stats }: { stats: CashHubStats }) {
           <div className="mt-3 flex flex-wrap gap-2">
             <LinkButton to="/wallet/receive" size="sm">
               <CirclePlusIcon />
-              {t("cashKpis.addBacking")}
+              {t("cashKpis.receiveToNode")}
             </LinkButton>
             <LinkButton to="/wallet" variant="outline" size="sm">
               {t("cashKpis.viewNodeWallet")}

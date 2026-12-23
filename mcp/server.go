@@ -9,15 +9,21 @@ import (
 	"time"
 
 	"github.com/flokiorg/lokihub/api"
+	"github.com/flokiorg/lokihub/internal/buildinfo"
 	"github.com/flokiorg/lokihub/lnclient"
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// serverName/Version identify this server in the MCP initialize handshake.
-const (
-	serverName    = "lokihub"
-	serverVersion = "0.1.0"
-)
+// serverName identifies this server in the MCP initialize handshake.
+const serverName = "lokihub"
+
+// serverVersion is the hub's release version, or "dev" in an unstamped build.
+func serverVersion() string {
+	if buildinfo.Tag == "" {
+		return "dev"
+	}
+	return buildinfo.Tag
+}
 
 // instructions is returned to the client at initialize. It orients the model
 // and encodes the safety norms that are NOT enforceable at the protocol layer.
@@ -107,7 +113,7 @@ type noArgs struct{}
 // authenticated connection. Called once per MCP session by the transport.
 func (s *Server) serverForConn(conn *Conn) *mcpsdk.Server {
 	srv := mcpsdk.NewServer(
-		&mcpsdk.Implementation{Name: serverName, Version: serverVersion},
+		&mcpsdk.Implementation{Name: serverName, Version: serverVersion()},
 		&mcpsdk.ServerOptions{Instructions: instructions},
 	)
 	srv.AddReceivingMiddleware(s.activityMiddleware(conn))

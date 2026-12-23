@@ -7,11 +7,14 @@ import {
   LaptopIcon,
   PauseIcon,
   ShieldAlertIcon,
+  TriangleAlertIcon,
 } from "lucide-react";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { toast } from "sonner";
+import Loading from "src/components/Loading";
+import { Alert, AlertDescription, AlertTitle } from "src/components/ui/alert";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
 import {
@@ -50,6 +53,7 @@ export default function AIAssistants() {
     controls,
     activity,
     loading,
+    loadError,
     reload,
     revoke,
     decide,
@@ -64,8 +68,22 @@ export default function AIAssistants() {
     }
   }
 
+  const loadErrorAlert = loadError && (
+    <Alert variant="destructive">
+      <TriangleAlertIcon />
+      <AlertTitle>
+        {t("assistants.loadFailed", "Could not load your AI assistants")}
+      </AlertTitle>
+      <AlertDescription>{loadError}</AlertDescription>
+    </Alert>
+  );
+  if (!controls) {
+    return loadErrorAlert || <Loading />;
+  }
+
   return (
     <div className="flex flex-col gap-6">
+      {loadErrorAlert}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-4">
           <div className="flex flex-col gap-1.5">
@@ -208,7 +226,7 @@ export default function AIAssistants() {
           onChanged={reload}
           onRevoke={() =>
             run(
-              () => revoke(a.appPubkey),
+              () => revoke(a.appId),
               t("assistants.revokeFailed", "Could not revoke")
             )
           }

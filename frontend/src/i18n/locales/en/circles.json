@@ -441,6 +441,7 @@
     "medianRedeem": "Median redeem",
     "backingAll": "Backing these hubs",
     "addBacking": "Add backing",
+    "receiveToNode": "Receive to node wallet",
     "withdraw": "Withdraw",
     "inCirculation": "Cash in circulation",
     "coverEnough": "more than enough to cover every live bill",

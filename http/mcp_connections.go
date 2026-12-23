@@ -66,6 +66,9 @@ func (httpSvc *HttpService) registerMCPConnections(g *echo.Group) {
 		if err := c.Bind(&req); err != nil {
 			return echo.NewHTTPError(http.StatusBadRequest, "invalid body")
 		}
+		if req.ExpiresInDays < 0 || req.ExpiresInDays > 365 {
+			return echo.NewHTTPError(http.StatusBadRequest, "expiry must be 0 (never) to 365 days")
+		}
 		var exp *time.Time
 		if req.ExpiresInDays > 0 {
 			t := time.Now().AddDate(0, 0, req.ExpiresInDays)
