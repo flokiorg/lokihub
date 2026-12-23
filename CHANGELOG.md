@@ -82,11 +82,11 @@ hub to services the user has explicitly selected.
   codes, recent notes, an edit form and plain-text posting); signing stays on
   the backend so the node key never reaches the browser. (#129)
 - Accepts `nconnection1…`, npub or NIP-05 for recipients, and shows saved
-  Identity Authorities by profile instead of a hex pubkey. (a3ae647d) (#239)
+  Identity Authorities by profile instead of a hex pubkey. (a3ae647d)
 - Warns at start when flnd runs without `keysend-hold-time`, which Circle
   Wallets need to refuse a keysend over a member's cap. (#170)
 - Runs the Windows desktop app frameless with its own window controls, and hides
-  the macOS title bar. (8a3e6e7b) (#239)
+  the macOS title bar. (8a3e6e7b)
 - Adds an "Open data folder" button to the desktop app's startup-error and
   critical-error screens, so the app-data folder (database, config, logs) can
   be opened when something goes wrong. (#215)
@@ -113,16 +113,16 @@ hub to services the user has explicitly selected.
 - Reorganizes the Cash Hub creation form into clearer sections — the per-bill
   cap and expiry stay prominent while the economics knobs (min transfer, redeem
   fee, retention) move under one Advanced section — and keeps the Create button
-  disabled until a name and budget are set. (#239)
+  disabled until a name and budget are set. (692960d2)
 - Reorganizes the Circle Wallet creation form so the wallet budget stays
   visible, while renewal, expiry, fees and the hub-wide caps sit under Advanced. (#239)
 - Adds a live membership preview beside the Circle Wallet creation form that
-  summarizes who publishes the follow set and lists its members as you edit. (#239)
+  summarizes who publishes the follow set and lists its members as you edit. (0a9dc509)
 - Formats on-chain amounts, fee rates, block-explorer link labels and localized
   unit labels and the chain name from the hub's configurable native asset (name,
   ticker, base/sub units, decimals, explorer label from `GET /api/hub/info`)
   instead of hardcoded Flokicoin values, so an operator can rebrand the chain
-  with no code change. (#239)
+  with no code change. (a1e634cd)
 - Breaking: renames the chain-branded hub-info/rate API to chain-neutral names
   (`/api/loki/rates` → `/api/rates`, `/api/loki/info` → `/api/hub/info`,
   `/api/loki/faq` → `/api/hub/faq`) so lokihub reads generically across
@@ -152,13 +152,13 @@ hub to services the user has explicitly selected.
   `circle/`, and `hubclock`, `appversion`, `ratesoracle`, `utils`, `lspservice`
   and `nostr/models` are renamed, merged or split. An architecture test now
   guards the layering. **Packagers:** the release-version linker flag is now
-  `-X 'github.com/flokiorg/lokihub/internal/buildinfo.Tag=<version>'`. (#239)
+  `-X 'github.com/flokiorg/lokihub/internal/buildinfo.Tag=<version>'`. (a1e634cd)
 - Localises the LSP operator console: every screen and the service-status card
   now resolve their labels, titles and messages through a new `lsp` i18n
   namespace across all eight locales, with no change to layout or behaviour. (#222)
 - Relabels the Cash Hub's budget and expiry controls and copy from "wallet" to
   "Cash Bill" (Lokicash) across all eight locales, so the UI names the token a
-  recipient actually holds; the Circle Hub's "wallet" wording is unchanged. (#239)
+  recipient actually holds; the Circle Hub's "wallet" wording is unchanged. (a1e634cd)
 
 ### Removed
 
@@ -218,16 +218,16 @@ hub to services the user has explicitly selected.
 - Fixes the LSP order-detail timeline and the LSPS1 `get_order` `funded_at`,
   which stamped every lifecycle event with the order's creation time; the
   per-state transition times (paid, funded, completed) are now persisted and
-  reported as the real times. (#239)
+  reported as the real times. (e8a55448)
 - Falls back to the LSPS1 payment state when an LSP returns an empty
-  `order_state`, so the channel-order screen never shows a blank status. (#239)
+  `order_state`, so the channel-order screen never shows a blank status. (b1339818)
 - Shows the LSP dashboard's liquidity as unavailable (—) when the node or its
-  wallet balance cannot be reached, instead of a placeholder 5 FLC figure. (#239)
+  wallet balance cannot be reached, instead of a placeholder 5 FLC figure. (10c8be94)
 - Shows a loading indicator instead of a raw "TODO" debug string on the channel
-  order screen when an order is in an unhandled transitional state. (#239)
+  order screen when an order is in an unhandled transitional state. (b6ce8d43)
 - Returns a proper internal error from the LSP's LSPS1 `get_order` when the order
   lookup fails for a reason other than the order not existing, instead of always
-  reporting "order not found". (#239)
+  reporting "order not found". (a2668e83)
 - Connects to a node that reports its network as `main` or `test` (the short
   names lokid and Bitcoin Core use); such a node was refused at startup with a
   spurious "the node is on another chain" error. (#213)
