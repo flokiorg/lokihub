@@ -89,6 +89,11 @@ type HttpService struct {
 	mcpOAuth *mcp.OAuthStore
 	// mcpLoopback is the desktop's local-listener controller (nil on servers).
 	mcpLoopback MCPLoopbackController
+
+	// desktopEcho routes the calls the desktop app forwards (see
+	// ServeDesktop), built on first use.
+	desktopOnce sync.Once
+	desktopEcho *echo.Echo
 }
 
 func NewHttpService(svc service.Service, eventPublisher events.EventPublisher) *HttpService {
@@ -209,18 +214,11 @@ func (httpSvc *HttpService) RegisterSharedRoutes(e *echo.Echo) {
 		return middleware.RateLimiterWithConfig(middleware.RateLimiterConfig{
 			Store:               middleware.NewRateLimiterMemoryStore(1),
 			IdentifierExtractor: unlockLimiterIdentifier,
-			// A request the handler will reject before checking anything (not
-			// JSON — e.g. a cross-site no-cors POST from a web page) must not
-			// use up the owner's budget (pentest R3-B LOW).
-			Skipper: func(c echo.Context) bool {
-				return c.Request().Method == http.MethodPost &&
-					!strings.HasPrefix(c.Request().Header.Get(echo.HeaderContentType), echo.MIMEApplicationJSON)
-			},
 		})
 	}
-	e.POST("/api/start", httpSvc.startHandler, unlockRateLimiter())
-	e.POST("/api/unlock", httpSvc.unlockHandler, unlockRateLimiter())
-	e.POST("/api/backup", httpSvc.createBackupHandler, unlockRateLimiter())
+	e.POST("/api/start", httpSvc.startHandler, requireJSON, unlockRateLimiter())
+	e.POST("/api/unlock", httpSvc.unlockHandler, requireJSON, unlockRateLimiter())
+	e.POST("/api/backup", httpSvc.createBackupHandler, requireJSON, unlockRateLimiter())
 	e.GET("/logout", httpSvc.logoutHandler)
 
 	// Mount the MCP endpoint BEFORE the SPA fallback so the HTML5 static handler
@@ -598,6 +596,22 @@ func (httpSvc *HttpService) unlockHandler(c echo.Context) error {
 	return c.JSON(http.StatusOK, &authTokenResponse{
 		Token: token,
 	})
+}
+
+// requireJSON refuses a body that is not JSON. It runs before the unlock
+// limiter, so a cross-site no-cors POST from a web page cannot use up the
+// owner's budget (pentest R3-B LOW), and no other body type echo can bind (XML,
+// a form) reaches a password check without being counted.
+func requireJSON(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		mediaType, _, _ := strings.Cut(c.Request().Header.Get(echo.HeaderContentType), ";")
+		if strings.TrimSpace(mediaType) != echo.MIMEApplicationJSON {
+			return c.JSON(http.StatusUnsupportedMediaType, ErrorResponse{
+				Message: "Content-Type must be application/json",
+			})
+		}
+		return next(c)
+	}
 }
 
 // unlockLimiterIdentifier is the unlock rate limiter's key: the connection's

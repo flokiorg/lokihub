@@ -3,6 +3,8 @@ package mcp
 import (
 	"strings"
 	"testing"
+
+	"github.com/flokiorg/lokihub/internal/buildinfo"
 )
 
 // TestInstructionsStaticNoAutoWrite is the structural half of M-INJECT-1: the
@@ -30,5 +32,20 @@ func TestInstructionsStaticNoAutoWrite(t *testing.T) {
 		if !strings.Contains(ir.Instructions, want) {
 			t.Errorf("instructions missing the no-auto-write norm fragment %q", want)
 		}
+	}
+}
+
+// The handshake names the hub's own release, not a fixed number.
+func TestServerReportsTheHubVersion(t *testing.T) {
+	old := buildinfo.Tag
+	t.Cleanup(func() { buildinfo.Tag = old })
+	for tag, want := range map[string]string{"0.5.0": "0.5.0", "": "dev"} {
+		buildinfo.Tag = tag
+		conn := &Conn{AppID: 1, Scopes: []string{GroupNode.Scope(ModeRead)}}
+		cs, done := connectInMem(t, NewServer(testAPI{}, &fakeAuth{}), conn)
+		if got := cs.InitializeResult().ServerInfo.Version; got != want {
+			t.Errorf("version = %q, want %q", got, want)
+		}
+		done()
 	}
 }

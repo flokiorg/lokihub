@@ -88,6 +88,7 @@ import Onchain from "src/screens/wallet/send/Onchain";
 import OnchainSuccess from "src/screens/wallet/send/OnchainSuccess";
 import PaymentSuccess from "src/screens/wallet/send/PaymentSuccess";
 import ZeroAmount from "src/screens/wallet/send/ZeroAmount";
+import { isHttpMode } from "src/utils/isHttpMode";
 
 const routes: RouteObject[] = [
   {
@@ -298,13 +299,18 @@ const routes: RouteObject[] = [
               },
             ],
           },
-          {
-            // Owner consent for a remote AI assistant (OAuth); the hub's
-            // /oauth/authorize redirects here with an opaque consent id.
-            path: "connect-assistant",
-            element: <ConsentAssistant />,
-            handle: { crumb: () => "Connect AI assistant" },
-          },
+          // Owner consent for a remote AI assistant (OAuth); the hub's
+          // /oauth/authorize redirects here with an opaque consent id. The
+          // desktop app serves no OAuth endpoints, so it has no such screen.
+          ...(isHttpMode()
+            ? [
+                {
+                  path: "connect-assistant",
+                  element: <ConsentAssistant />,
+                  handle: { crumb: () => "Connect AI assistant" },
+                },
+              ]
+            : []),
           {
             path: "sub-wallets",
             element: <DefaultRedirect />,

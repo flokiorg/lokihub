@@ -9,6 +9,7 @@ import { Skeleton } from "src/components/ui/skeleton";
 import { useCircleAllowlist } from "src/hooks/useCircleAllowlist";
 import { useListings } from "src/hooks/useListings";
 import { useNostrProfile } from "src/hooks/useNostrProfile";
+import { circleHeldMloki } from "src/lib/nodeFunds";
 import { App } from "src/types";
 import { safeNpubEncode, shortenMiddle } from "src/utils/nostr";
 
@@ -137,7 +138,7 @@ export function CircleCard({ app }: { app: App }) {
           {t("circleCard.heldLabel")}
         </p>
         <p className="sensitive text-sm font-medium">
-          <FormattedFlokicoinAmount amount={app.balance} />
+          <FormattedFlokicoinAmount amount={circleHeldMloki(app)} />
         </p>
       </div>
       <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />

@@ -109,3 +109,66 @@ func TestGetCircleHubStats_RejectsNonCircleHub(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "circle_hub")
 }
+
+// The circle list reports what members hold, as the circle's own page does: a
+// circle's balance alone is only the hub's free funds, so a circle whose money
+// is all with its members used to be listed as holding nothing.
+func TestListApps_CircleCarriesItsMembersBalances(t *testing.T) {
+	svc, err := tests.CreateTestService(t)
+	require.NoError(t, err)
+	defer svc.Remove()
+
+	hub := newCircleHubForAPI(t, svc, db.CirclePolicyAllowlist)
+	empty := newCircleHubForAPI(t, svc, db.CirclePolicyAllowlist)
+	fundApp(t, svc, hub.ID, 5_000)
+	fundApp(t, svc, newCircleMemberForAPI(t, svc, hub.ID, "alice", 500).ID, 60_000)
+	fundApp(t, svc, newCircleMemberForAPI(t, svc, hub.ID, "bob", 500).ID, 40_000)
+
+	theAPI := newTestAPI(svc)
+	list, err := theAPI.ListApps(0, 0, ListAppsFilters{}, "")
+	require.NoError(t, err)
+	byID := map[uint]App{}
+	for _, a := range list.Apps {
+		byID[a.ID] = a
+	}
+	require.NotNil(t, byID[hub.ID].CircleAllocatedMloki)
+	assert.EqualValues(t, 100_000, *byID[hub.ID].CircleAllocatedMloki)
+	assert.EqualValues(t, 5_000, byID[hub.ID].Balance, "the balance stays the hub's own free funds")
+	require.NotNil(t, byID[empty.ID].CircleAllocatedMloki)
+	assert.Zero(t, *byID[empty.ID].CircleAllocatedMloki)
+
+	one := theAPI.GetApp(t.Context(), hub)
+	require.NotNil(t, one.CircleAllocatedMloki)
+	assert.EqualValues(t, 100_000, *one.CircleAllocatedMloki)
+}
+
+// The circle list says whether each circle takes new members, as its own page
+// does: without it no circle was ever shown or counted as accepting.
+func TestListApps_CircleCarriesItsLifecycle(t *testing.T) {
+	svc, err := tests.CreateTestService(t)
+	require.NoError(t, err)
+	defer svc.Remove()
+
+	open := newCircleHubForAPI(t, svc, db.CirclePolicyAllowlist)
+	closed := newCircleHubForAPI(t, svc, db.CirclePolicyAllowlist)
+	theAPI := newTestAPI(svc)
+	require.NoError(t, theAPI.SetCircleAccepting(closed, false))
+	tornDownAt := int64(1_700_000_000)
+	tornDown := newCircleHubForAPI(t, svc, db.CirclePolicyAllowlist)
+	require.NoError(t, svc.DB.Model(&db.CircleHubConfig{}).Where("app_id = ?", tornDown.ID).
+		Update("teardown_requested_at", tornDownAt).Error)
+
+	list, err := theAPI.ListApps(0, 0, ListAppsFilters{}, "")
+	require.NoError(t, err)
+	byID := map[uint]App{}
+	for _, a := range list.Apps {
+		byID[a.ID] = a
+	}
+	require.NotNil(t, byID[open.ID].CircleAccepting)
+	assert.True(t, *byID[open.ID].CircleAccepting)
+	assert.Nil(t, byID[open.ID].CircleTeardownRequestedAt)
+	require.NotNil(t, byID[closed.ID].CircleAccepting)
+	assert.False(t, *byID[closed.ID].CircleAccepting)
+	require.NotNil(t, byID[tornDown.ID].CircleTeardownRequestedAt)
+	assert.Equal(t, tornDownAt, *byID[tornDown.ID].CircleTeardownRequestedAt)
+}

@@ -28,6 +28,7 @@ import { useHubInfo } from "src/hooks/useHubInfo";
 import { useFiatRate } from "src/hooks/useFiatRate";
 import { useInfo } from "src/hooks/useInfo";
 import { useListings } from "src/hooks/useListings";
+import { circleHeldMloki } from "src/lib/nodeFunds";
 import { cn } from "src/lib/utils";
 import { SubwalletIntro } from "src/screens/subwallets/SubwalletIntro";
 
@@ -90,7 +91,7 @@ export function SubwalletList() {
   }
 
   const subwalletTotalAmount =
-    subwalletApps.reduce((total, app) => total + app.balance, 0) || 0;
+    subwalletApps.reduce((total, app) => total + circleHeldMloki(app), 0) || 0;
   const isSufficientlyBacked =
     subwalletTotalAmount <= balances.lightning.totalSpendable;
   const backingShortfall =
@@ -117,7 +118,7 @@ export function SubwalletList() {
         return a.name.localeCompare(b.name);
       }
       if (sort === "held") {
-        return b.balance - a.balance;
+        return circleHeldMloki(b) - circleHeldMloki(a);
       }
       return 0; // "newest" keeps the server's created_at order
     });

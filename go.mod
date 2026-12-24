@@ -1,10 +1,10 @@
 module github.com/flokiorg/lokihub
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/adrg/xdg v0.5.3
-	github.com/flokiorg/go-flokicoin v0.26.4-rc.1
+	github.com/flokiorg/go-flokicoin v0.26.4
 	github.com/getlantern/systray v1.2.2
 	github.com/labstack/echo/v4 v4.16.3
 	github.com/mattn/go-sqlite3 v1.14.32 // indirect
@@ -15,7 +15,7 @@ require (
 	github.com/stretchr/testify v1.12.1
 	github.com/tyler-smith/go-bip39 v1.1.0
 	github.com/wailsapp/wails/v2 v2.13.0
-	golang.org/x/crypto v0.58.0
+	golang.org/x/crypto v0.61.0
 	golang.org/x/image v0.45.0
 	google.golang.org/grpc v1.83.2
 	gopkg.in/macaroon.v2 v2.1.0
@@ -36,22 +36,22 @@ require (
 	github.com/btcsuite/btcd/btcec/v2 v2.3.5
 	github.com/caddyserver/certmagic v0.25.6
 	github.com/coder/websocket v1.8.15
-	github.com/flokiorg/flnd v0.2.6-rc.1
-	github.com/flokiorg/flndecodepay v1.0.6-rc.1
+	github.com/flokiorg/flnd v0.2.6
+	github.com/flokiorg/flndecodepay v1.0.6
 	github.com/godbus/dbus/v5 v5.1.0
 	github.com/golang-migrate/migrate/v4 v4.20.1
 	github.com/google/uuid v1.6.0
 	github.com/grpc-ecosystem/go-grpc-middleware v1.4.0
 	github.com/jackc/pgtype v1.14.4
 	github.com/jackc/pgx/v5 v5.9.2
-	github.com/ohstr/nmilat v0.5.0-rc.55
+	github.com/ohstr/nmilat v0.5.0
 	github.com/rivo/uniseg v0.4.7
 	github.com/rs/zerolog v1.35.1
 	github.com/tv42/zbase32 v0.0.0-20220222190657-f76a9fc892fa
 	github.com/urfave/cli v1.22.17
-	golang.org/x/net v0.62.0
-	golang.org/x/sync v0.24.0
-	golang.org/x/sys v0.49.0
+	golang.org/x/net v0.65.0
+	golang.org/x/sync v0.25.0
+	golang.org/x/sys v0.51.0
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/macaroon-bakery.v2 v2.3.0
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1
@@ -100,10 +100,10 @@ require (
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
 	github.com/fergusstrange/embedded-postgres v1.33.0 // indirect
-	github.com/flokiorg/flokicoin-neutrino v0.17.3-rc.1 // indirect
+	github.com/flokiorg/flokicoin-neutrino v0.17.3 // indirect
 	github.com/flokiorg/go-socks v0.0.0-20170105172521-4720035b7bfd // indirect
-	github.com/flokiorg/lightning-onion v1.0.5-rc.1 // indirect
-	github.com/flokiorg/walletd v0.2.4-rc.1 // indirect
+	github.com/flokiorg/lightning-onion v1.0.5 // indirect
+	github.com/flokiorg/walletd v0.2.4 // indirect
 	github.com/getlantern/context v0.0.0-20190109183933-c447772a6520 // indirect
 	github.com/getlantern/errors v0.0.0-20190325191628-abdb3e3e36f7 // indirect
 	github.com/getlantern/golog v0.0.0-20190830074920-4ef2e798c2d7 // indirect
@@ -236,8 +236,8 @@ require (
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/arch v0.15.0 // indirect
 	golang.org/x/oauth2 v0.36.0 // indirect
-	golang.org/x/term v0.47.0 // indirect
-	golang.org/x/text v0.43.0
+	golang.org/x/term v0.49.0 // indirect
+	golang.org/x/text v0.45.0
 	golang.org/x/time v0.15.0
 	google.golang.org/genproto/googleapis/api v0.0.0-20260803160001-6ac0973c030d // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260803160001-6ac0973c030d // indirect

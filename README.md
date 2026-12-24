@@ -165,6 +165,7 @@ The following configuration options can be set as environment variables or in a 
 - `LOG_LEVEL`: Log level for the main application. Higher is more verbose.
 - `NETWORK`: On-chain network used for the node.
 - `AUTO_UNLOCK_PASSWORD`: Provide unlock password to auto-unlock Lokihub on startup (e.g. after a machine restart). Unlock password still be required to access the interface.
+- `LOKIHUB_TRUSTED_PROXIES`: Reverse proxies whose `X-Forwarded-For` header is believed, as a comma-separated list of IP addresses or CIDRs (e.g. `10.0.0.5,172.18.0.0/16`). Set it when your proxy does not reach the hub over loopback, or all its clients share one unlock and AI-assistant sign-in rate limit. Entries that are neither are ignored with a warning in the log. Defaults to loopback only (`127.0.0.0/8,::1/128`); a value you set replaces that default.
 - `LOKIHUB_STORE_URL`: The URL for Lokihub's App Store.
 - `LOKIHUB_SEED_FILE`: Path to a YAML file overriding the built-in service seed (explorer/relay suggestions, currencies, FAQ, info and the fiat-rate oracle pointer). Optional; the seed is embedded in the binary by default.
 - `ESPLORA_SERVER`: The Flokicoin Esplora server URL.

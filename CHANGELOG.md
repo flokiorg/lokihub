@@ -13,21 +13,25 @@ hub to services the user has explicitly selected.
   the hub with the permissions the owner grants per area (wallet, cash &
   circles, network, listings, node, connections — off, read, or read and
   change). Secrets, backups and creating wallet connections are never
-  available. Every money or destructive action is previewed and confirmed;
-  on-chain sends, channel changes and actions that hand money or trust to a
+  available. (#235)
+- Previews and confirms every money or destructive action an assistant takes.
+  On-chain sends, channel changes and actions that hand money or trust to a
   third party wait for the owner's approval, as do payments once the
   assistants' combined 24-hour outflow (amount plus maximum routing fee)
-  exceeds the owner's limit. Owners can pause all assistants, edit, rename,
-  rotate the key of or revoke each one, and see an activity log. Connect by
-  link and key, by OAuth 2.1 sign-in, from the desktop app's local access, or
-  through the new `lokihub-mcp` stdio program shipped in every release. (#235)
+  exceeds the owner's limit. (#235)
+- Lets the owner pause all assistants, edit, rename, rotate the key of or
+  revoke each one, and see an activity log. (#235)
+- Connects assistants by link and key, by OAuth 2.1 sign-in, through the new
+  `lokihub-mcp` stdio program shipped in every release, or over the desktop
+  app's local access. OAuth sign-in needs a hub served over HTTP, so the desktop
+  app does not offer it. (#235)
 - Adds the LSP back-office and cash withdraw settings as assistant tools,
   behind the same approvals. (#235)
-- Redesigns the interface: a Home dashboard, grouped sidebar with Circles as a
-  first-class section, cash and circle dashboards with coverage and allocation
-  meters, a two-pane Settings with an accent picker, listing Reopen and
-  Republish, a Discoverability panel showing where a circle is published, and
-  a mobile layout. (#235)
+- Redesigns the interface: a Home dashboard, Circles in the sidebar, cash and
+  circle dashboards with coverage and allocation meters, a two-pane Settings
+  with an accent picker, and a mobile layout. (#235)
+- Adds listing Reopen and Republish, and a Discoverability panel in a circle's
+  Settings tab that shows where the circle is published. (#235)
 - Accepts NIP-CASH Pre-Authorisation grants on the private transport: a bill
   holder can delegate a read method (`cash_status`, `cash_withdraw_quote`) to
   another key, which then reads the bill without the bearer connection secret.
@@ -89,11 +93,16 @@ hub to services the user has explicitly selected.
 
 ### Changed
 
-- Listings live with their hub: the separate Listings page is gone and the
+- Moves listings to their hub: the separate Listings page is gone and the
   listing form opens from the hub. (#235)
-- Unlock, start and backup are rate-limited per route and per real client;
-  behind a reverse proxy, set `LOKIHUB_TRUSTED_PROXIES` to the proxy's address
-  so clients are told apart (default: loopback). (#235)
+- Moves the listing relays to Settings > Services and the payout engine's status
+  to Settings > Developer. (#235)
+- Rate-limits unlock, start and backup per route and per real client. Behind a
+  reverse proxy, set `LOKIHUB_TRUSTED_PROXIES` to the proxy's IP address or CIDR
+  (comma-separated for several) so clients are told apart; the default is
+  loopback. (#235)
+- Defaults a new Cash Hub to bills that never expire, instead of after one
+  day. (#235)
 - Reads the native chain identity — unit, ticker and block-explorer label/URL —
   from the configured `native_asset` instead of hardcoded Flokicoin values, so a
   fork can retarget the chain with no code change; the embedded default is
@@ -104,30 +113,28 @@ hub to services the user has explicitly selected.
 - Reorganizes the Cash Hub creation form into clearer sections — the per-bill
   cap and expiry stay prominent while the economics knobs (min transfer, redeem
   fee, retention) move under one Advanced section — and keeps the Create button
-  disabled until a name and budget are set.
-- Reorganizes the Circle Wallet creation form so the wallet budget, renewal,
-  expiry and fee limits move out of the collapsed Advanced section into a
-  visible Wallet limits panel, leaving only the hub-wide caps as advanced.
+  disabled until a name and budget are set. (692960d2)
+- Reorganizes the Circle Wallet creation form so the wallet budget stays
+  visible, while renewal, expiry, fees and the hub-wide caps sit under Advanced. (#239)
 - Adds a live membership preview beside the Circle Wallet creation form that
-  summarizes who publishes the follow set and lists its members as you edit.
+  summarizes who publishes the follow set and lists its members as you edit. (0a9dc509)
 - Formats on-chain amounts, fee rates, block-explorer link labels and localized
   unit labels and the chain name from the hub's configurable native asset (name,
   ticker, base/sub units, decimals, explorer label from `GET /api/hub/info`)
   instead of hardcoded Flokicoin values, so an operator can rebrand the chain
-  with no code change.
+  with no code change. (a1e634cd)
 - Breaking: renames the chain-branded hub-info/rate API to chain-neutral names
   (`/api/loki/rates` → `/api/rates`, `/api/loki/info` → `/api/hub/info`,
   `/api/loki/faq` → `/api/hub/faq`) so lokihub reads generically across
   chains. (#204, #205)
 - Breaking: moves Circles to NIP-CW — members join from a NIP-51 follow set with
-  their own connection keys, so one account can run several circles. Circles on
-  the old `following`/kind:3 policy are deleted on upgrade. (#139, #124)
+  their own connection keys, so one account can run several circles. The old
+  `following`/kind:3 policy is gone. (#139, #124)
 - Breaking: refuses to start on a database created before 0.5.0's final schema
   and no longer migrates older databases; reset the database before
   upgrading. (#158)
 - Breaking: renames NIP-CASH's bearer mode to cash mode across every cash method
-  and the admin API. A migration rewrites stored rows, so existing slices stay
-  redeemable with the secret their holder already has. (#102)
+  and the admin API. (#102)
 - Breaking: moves the NIP-CASH and NIP-CW per-call proofs onto their own event
   kinds (23198 and 23199), off the shared kind 35521. (#90)
 - Renames the built-in "Ohstr Relay" relay suggestion to "Ohstr" and lists it
@@ -138,23 +145,25 @@ hub to services the user has explicitly selected.
 - Redesigns the desktop tray/menu-bar icon as a larger black-and-white Loki
   face, dropping the sunburst so it reads bigger and stays legible on both light
   and dark menu bars. (#216)
-- Updates `flnd` to v0.2.6-rc.1, `flndecodepay` to v1.0.6-rc.1 and `go-flokicoin`
-  to v0.26.4-rc.1, and pins `google.golang.org/grpc` to v1.83.2. (#217)
+- Updates `flnd` to v0.2.6, `flndecodepay` to v1.0.6 and `go-flokicoin`
+  to v0.26.4, and pins `google.golang.org/grpc` to v1.83.2. (#217)
 - Reorganises the Go packages for reuse as a library: `config` no longer
   imports the cash domain, the cash and circle packages move under `cash/` and
   `circle/`, and `hubclock`, `appversion`, `ratesoracle`, `utils`, `lspservice`
   and `nostr/models` are renamed, merged or split. An architecture test now
   guards the layering. **Packagers:** the release-version linker flag is now
-  `-X 'github.com/flokiorg/lokihub/internal/buildinfo.Tag=<version>'`.
+  `-X 'github.com/flokiorg/lokihub/internal/buildinfo.Tag=<version>'`. (a1e634cd)
 - Localises the LSP operator console: every screen and the service-status card
   now resolve their labels, titles and messages through a new `lsp` i18n
   namespace across all eight locales, with no change to layout or behaviour. (#222)
 - Relabels the Cash Hub's budget and expiry controls and copy from "wallet" to
   "Cash Bill" (Lokicash) across all eight locales, so the UI names the token a
-  recipient actually holds; the Circle Hub's "wallet" wording is unchanged.
+  recipient actually holds; the Circle Hub's "wallet" wording is unchanged. (a1e634cd)
 
 ### Removed
 
+- Removes the Matrix theme; a hub that used it falls back to the default
+  theme. (#235)
 - Removes the on-chain ⇄ Lightning swap feature entirely, including its screens,
   the `/api/swaps` and `/api/autoswap` routes, the swap seed and the
   `SWAP_SERVICE_URL`/`ENABLE_SWAP` settings. (#189)
@@ -170,7 +179,21 @@ hub to services the user has explicitly selected.
 - Fixes the Docker image failing to build at `db_migrate`. (#236)
 - Fixes the desktop app never starting the AI assistants' local listener, so the saved
   port and the environment setting had no effect. (#236)
-- LSPS1 order and LSPS5 webhook calls no longer crash when the liquidity
+- Makes the AI assistants, listing Reopen and Republish, the Cash Hubs totals
+  and the LSP console work in the desktop app, whose router refused their calls.
+  Shows an error when the assistants page cannot load, instead of default
+  settings. (#239)
+- Counts the node's balance once on Home, where cash hub and circle balances
+  were added on top of the balance they are part of. (#239)
+- Judges a Cash Hub's coverage in the list by what its bills hold, so a fully
+  minted hub no longer reads as underfunded. (#239)
+- Counts members' balances in the circle list's Held and backing figures, which
+  only covered each circle's free funds. (#239)
+- Shows which circles accept new members or are closing in the circle list, whose
+  Accepting filter always counted none. (#239)
+- Refuses an assistant key lifetime that is negative or over 365 days; a negative
+  one made a key that never expires. (#239)
+- Stops LSPS1 order and LSPS5 webhook calls from crashing when the liquidity
   service is not running. (#235)
 - Fixes an unpaid LSPS1 `get_order` reporting FAILED on a still-CREATED order: the
   order's `expires_at` was never loaded, so every unpaid order looked expired. (#228)
@@ -195,16 +218,16 @@ hub to services the user has explicitly selected.
 - Fixes the LSP order-detail timeline and the LSPS1 `get_order` `funded_at`,
   which stamped every lifecycle event with the order's creation time; the
   per-state transition times (paid, funded, completed) are now persisted and
-  reported as the real times.
+  reported as the real times. (e8a55448)
 - Falls back to the LSPS1 payment state when an LSP returns an empty
-  `order_state`, so the channel-order screen never shows a blank status.
+  `order_state`, so the channel-order screen never shows a blank status. (b1339818)
 - Shows the LSP dashboard's liquidity as unavailable (—) when the node or its
-  wallet balance cannot be reached, instead of a placeholder 5 FLC figure.
+  wallet balance cannot be reached, instead of a placeholder 5 FLC figure. (10c8be94)
 - Shows a loading indicator instead of a raw "TODO" debug string on the channel
-  order screen when an order is in an unhandled transitional state.
+  order screen when an order is in an unhandled transitional state. (b6ce8d43)
 - Returns a proper internal error from the LSP's LSPS1 `get_order` when the order
   lookup fails for a reason other than the order not existing, instead of always
-  reporting "order not found".
+  reporting "order not found". (a2668e83)
 - Connects to a node that reports its network as `main` or `test` (the short
   names lokid and Bitcoin Core use); such a node was refused at startup with a
   spurious "the node is on another chain" error. (#213)
@@ -212,8 +235,6 @@ hub to services the user has explicitly selected.
   "Starting…" screen after a couple of minutes, so a backend that stays
   reachable but never reports started or failed — e.g. a node connection that
   hangs — no longer leaves the screen spinning with no feedback. (#215)
-- Fixes upgrading from 0.3.0-alpha failing at startup with "no such column:
-  parent_kind". (#98)
 - Shows a desktop error screen when the backend fails to start instead of
   exiting silently, and times out UI data requests instead of hanging
   forever. (#98)
@@ -230,8 +251,8 @@ hub to services the user has explicitly selected.
 - Scopes `cancel_hold_invoice` and `settle_hold_invoice` to the app that owns the
   hold invoice, so one connection can no longer settle another app's hold invoice
   by its public payment hash. (#178)
-- Rate-limits `/api/unlock`, `/api/start`, `/api/backup` and `/logout` by the
-  connection's own address, instead of a spoofable `X-Forwarded-For`. (#160)
+- Rate-limits `/api/unlock`, `/api/start` and `/api/backup` by the connection's
+  own address, instead of a spoofable `X-Forwarded-For`. (#160)
 - Publishes the dev stack's ports on the loopback only unless `DEV_BIND` says
   otherwise; they had been open on every interface. (#160)
 - Refuses to start on a chain other than the one `NETWORK` names, or on an
@@ -244,18 +265,23 @@ hub to services the user has explicitly selected.
   balance as recorded transfers when you delete a Circle Hub with "Delete All";
   before, those funds vanished with no record. (#148)
 - Updates dependencies for published advisories, including react-router v7 (an
-  open redirect, GHSA-wrjc-x8rr-h8h6) and Go 1.26.10 (a certificate-verification
-  flaw, GO-2026-6809). (#134, #152)
+  open redirect, GHSA-wrjc-x8rr-h8h6). (#134, #152)
 
 ### Security
 
 - Drops `github.com/docker/docker` and its four open advisories, which have no fix: the
   lspd integration tests use the `moby/moby` client instead. (#237)
-- Builds with Go 1.26.11 (GO-2026-6859) and a gorilla/websocket with random mask keys
-  (GO-2026-6278), and bumps nmilat to v0.5.0-rc.55, which size-limits a relay's messages. (#236)
+- Builds with Go 1.26.12 and a gorilla/websocket with random mask keys
+  (GO-2026-6278), and bumps nmilat to v0.5.0, which size-limits a relay's messages. (#236)
+- Accepts only JSON on `/api/unlock`, `/api/start` and `/api/backup`: an XML body
+  skipped the rate limit, so passwords could be guessed without a limit. (#239)
+- Accepts plain IP addresses in `LOKIHUB_TRUSTED_PROXIES` and logs entries it
+  cannot read, which it used to drop silently. (#239)
 - Refuses an LSP's order invoice unless it charges exactly the quoted total
-  and pays the LSP's own node. (#235)
-- Validates explorer proxy paths and caps explorer responses at 4 MiB. (#235)
+  and pays the LSP's own node. A refused order is not saved, so its invoice cannot
+  be paid from the order history. (#235)
+- Validates explorer proxy paths, including percent-encoded ones, and caps
+  explorer responses at 4 MiB. (#235)
 - Forbids framing of every page (`frame-ancestors 'none'`), and answers unknown
   API, MCP and OAuth paths with 404 instead of the web app. (#235)
 - Breaking: lokihub makes no outbound connection to an external URL unless the

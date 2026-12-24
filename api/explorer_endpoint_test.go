@@ -13,6 +13,7 @@ func TestSafeExplorerEndpoint(t *testing.T) {
 	bad := []string{
 		"", "tx/ab", "/../admin", "/tx/../../x", "//evil.example/x", "/x@evil.example",
 		"/x#frag", "/x\\y", "/x y", "/x\ny", "/x\x00",
+		"/%2e%2e/admin", "/tx/%2E%2e/x", "/tx/.%2e/x", "/tx/%2e./x", "/tx/%252e%252e/x",
 	}
 	for _, e := range ok {
 		if !safeExplorerEndpoint(e) {

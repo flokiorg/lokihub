@@ -10,6 +10,34 @@ import (
 	"github.com/flokiorg/lokihub/db/queries"
 )
 
+// circleAllocatedMloki is what each circle's member wallets hold between them,
+// by circle_hub app id. It reads the same balances as GetCircleHubStats, so the
+// circle list and a circle's own page agree.
+func (api *api) circleAllocatedMloki(hubIDs []uint) (map[uint]int64, error) {
+	if len(hubIDs) == 0 {
+		return nil, nil
+	}
+	var members []db.App
+	if err := api.db.Select("id", "parent_app_id").
+		Where("parent_app_id IN ? AND parent_kind = ? AND kind = ?", hubIDs, db.ParentKindCircle, db.AppKindCircleWallet).
+		Find(&members).Error; err != nil {
+		return nil, fmt.Errorf("failed to list circle member wallets: %w", err)
+	}
+	memberIDs := make([]uint, 0, len(members))
+	for _, m := range members {
+		memberIDs = append(memberIDs, m.ID)
+	}
+	balances, err := queries.GetIsolatedBalancesByAppIDs(api.db, memberIDs)
+	if err != nil {
+		return nil, fmt.Errorf("failed to total circle member balances: %w", err)
+	}
+	allocated := make(map[uint]int64, len(hubIDs))
+	for _, m := range members {
+		allocated[*m.ParentAppID] += balances[m.ID]
+	}
+	return allocated, nil
+}
+
 // GetCircleHubStats totals one circle_hub's activity for its dashboard.
 //
 // A circle hub had no stats at all before this: its page showed a table of

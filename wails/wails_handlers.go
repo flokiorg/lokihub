@@ -96,6 +96,9 @@ func (app *WailsApp) WailsRequestRouter(route string, method string, body string
 	if resp, ok := app.routeListings(ctx, route, method, body); ok {
 		return resp
 	}
+	if resp, ok := app.routeShared(ctx, route, method, body); ok {
+		return resp
+	}
 
 	switch {
 	case len(appMatch) > 1:
@@ -1490,6 +1493,9 @@ func (app *WailsApp) WailsRequestRouter(route string, method string, body string
 		infoResponse.Unlocked = infoResponse.Running
 		if !infoResponse.Unlocked {
 			infoResponse.RedactForUnauthenticated()
+		}
+		if infoResponse.Unlocked && app.httpSvc != nil {
+			infoResponse.LSPService = app.httpSvc.DesktopLSPServiceInfo(ctx)
 		}
 		// Desktop-only: the GUI uses the work dir to open the app-data folder
 		// from its error/startup screens. The HTTP server never exposes it.

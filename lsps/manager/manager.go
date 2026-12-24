@@ -1163,6 +1163,13 @@ func (m *LiquidityManager) CreateLSPS1Order(ctx context.Context, pubkey string, 
 			fee = e.Payment.Bolt11.FeeTotalLoki
 			total = e.Payment.Bolt11.OrderTotalLoki
 		}
+		// Before anything is stored: a saved order offers its invoice for
+		// payment in the order history.
+		if invoice != "" {
+			if err := VerifyOrderInvoice(invoice, total, pubkey); err != nil {
+				return nil, err
+			}
+		}
 		// Start monitoring with persistence
 		m.MonitorOrder(pubkey, e.OrderID, invoice, fee, total, orderParams.LspBalanceLoki, orderParams.ClientBalanceLoki)
 		return e, nil

@@ -237,6 +237,10 @@ type App struct {
 	// summary of the attached identity plus policy-specific counts, so the
 	// frontend Circles card doesn't need an extra round-trip per app.
 	CircleIdentity *CircleIdentitySummaryWithCounts `json:"circleIdentity,omitempty"`
+	// CircleAllocatedMloki is what a circle_hub's member wallets hold between
+	// them. Balance is only the hub's own free funds, so what the node hosts
+	// for the circle is the sum of the two. Set only for circle_hub apps.
+	CircleAllocatedMloki *int64 `json:"circleAllocatedMloki,omitempty"`
 	// CashPerWalletMaxMloki/CashMaxExpSecs/CashMinTransferMloki/CashRedeemFeePpm
 	// are set only for cash_hub apps — the hub-wide defaults set at creation
 	// time, surfaced here so Edit Connection can display and update them
@@ -803,6 +807,9 @@ type CashHubOutstandingResponse struct {
 	OutstandingMloki int64  `json:"outstanding_mloki"`
 	OutstandingCount uint64 `json:"outstanding_count"`
 	BalanceMloki     int64  `json:"balance_mloki"`
+	// ShortfallMloki is the hub's own share of the node-wide ShortfallMloki:
+	// what its underfunded bills lack, not its balance against what it owes.
+	ShortfallMloki int64 `json:"shortfall_mloki"`
 }
 
 // CashHubDailyPointResponse is one day of flow, oldest first. Every day in the

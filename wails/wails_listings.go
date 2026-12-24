@@ -9,7 +9,7 @@ import (
 
 var (
 	listingRouteRegex       = regexp.MustCompile(`^/api/listings/([0-9]+)$`)
-	listingActionRouteRegex = regexp.MustCompile(`^/api/listings/([0-9]+)/(pause|resume|unlist|revoke-connection|check-operator|preview)$`)
+	listingActionRouteRegex = regexp.MustCompile(`^/api/listings/([0-9]+)/(pause|resume|unlist|revoke-connection|check-operator|reopen|republish|preview)$`)
 	cashHubRevokeRouteRegex = regexp.MustCompile(`^/api/cash-hubs/([0-9]+)/revoke-connection$`)
 )
 

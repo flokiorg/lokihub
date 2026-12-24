@@ -185,6 +185,9 @@ export interface App {
   budgetUsage: number;
   budgetRenewal: BudgetRenewalType;
   metadata?: AppMetadata;
+  // circleAllocatedMloki is what a circle_hub's member wallets hold between
+  // them; balance is only the hub's own free funds.
+  circleAllocatedMloki?: number;
   // circleIdentity is set only for circle_hub apps — a lightweight
   // summary of the attached (possibly shared) identity plus policy-specific
   // counts, so the Circles card doesn't need an extra round-trip per app.
@@ -1195,6 +1198,8 @@ export interface CashHubOutstanding {
   outstanding_mloki: number;
   outstanding_count: number;
   balance_mloki: number;
+  // What this hub's own underfunded bills lack.
+  shortfall_mloki: number;
 }
 
 export interface CashHubStats {

@@ -30,6 +30,7 @@ import { WarningAlert } from "src/components/circles/WarningAlert";
 import { AppTransactionList } from "src/components/connections/AppTransactionList";
 import { ConnectionDetailsModal } from "src/components/connections/ConnectionDetailsModal";
 import { DisconnectCircleHub } from "src/components/connections/DisconnectCircleHub";
+import { CircleListingPanel } from "src/components/listings/CircleListingPanel";
 import { StatusPill } from "src/components/listings/StatusPill";
 import { CurrencyInput } from "src/components/CurrencyInput";
 import { DurationInput } from "src/components/DurationInput";
@@ -126,9 +127,9 @@ function CircleHubDashboardInternal({
   const { t: tCircles } = useTranslation("circles");
   const { data: info } = useInfo();
   const { data: stats } = useCircleHubStats(app.id);
-  // Discoverability: whether this circle is listed on the network. The full
-  // management now lives on the Discoverability page + the list-offer form; the
-  // detail hero only shows a listed/not-listed summary with a link.
+  // Discoverability: whether this circle is listed on the network. Full
+  // management (pause, reopen, republish, unlist) is in the Settings tab; the
+  // detail hero only shows a listed/not-listed summary with a link to it.
   const { data: listings } = useListings();
   const circleListing = listings?.find(
     (l) => l.hubAppId === app.id && l.phase !== "deleted"
@@ -351,8 +352,8 @@ function CircleHubDashboardInternal({
   );
 
   // Discoverability, folded into the hero's right column (under Members) rather
-  // than a separate strip: one line + the listing's status, and a link to
-  // manage/create the listing. Full management lives on the list-offer form.
+  // than a separate strip: one line + the listing's status, and a link to the
+  // Settings tab's listing panel, or to the form that creates one.
   const discoverabilityNode = (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-muted-foreground text-xs">
@@ -362,14 +363,22 @@ function CircleHubDashboardInternal({
       </span>
       <div className="flex shrink-0 items-center gap-2">
         {circleListing && <StatusPill listing={circleListing} />}
-        <Link
-          to={`/apps/${app.id}/list-offer`}
-          className="text-primary text-xs font-medium underline-offset-2 hover:underline"
-        >
-          {circleListing
-            ? t("circleHub.manageListing")
-            : t("circleHub.listOffer")}
-        </Link>
+        {circleListing ? (
+          <button
+            type="button"
+            onClick={() => setActiveTab("settings")}
+            className="text-primary text-xs font-medium underline-offset-2 hover:underline"
+          >
+            {t("circleHub.manageListing")}
+          </button>
+        ) : (
+          <Link
+            to={`/apps/${app.id}/list-offer`}
+            className="text-primary text-xs font-medium underline-offset-2 hover:underline"
+          >
+            {t("circleHub.listOffer")}
+          </Link>
+        )}
       </div>
     </div>
   );
@@ -673,6 +682,7 @@ function CircleHubDashboardInternal({
                 )}
                 <CircleAcceptingCard app={app} onChanged={refetchApp} />
                 <CircleMemberRequestCard app={app} />
+                <CircleListingPanel appId={app.id} />
               </div>
             </TabsContent>
           </Tabs>
