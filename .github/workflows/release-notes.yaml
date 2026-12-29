@@ -1,0 +1,56 @@
+name: Release notes
+
+# Rewrites the text of a published release when its section of CHANGELOG.md changes on main. It builds nothing and
+# touches no file, tag or other release: only the sections this push changed, and only for a version already released.
+
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-notes
+  cancel-in-progress: false
+
+jobs:
+  notes:
+    name: Rewrite changed release notes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to edit a release's text; the Release workflow holds the same
+    steps:
+      - name: Rewrite the notes whose section changed
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          read_at() { gh api -H "Accept: application/vnd.github.raw" "repos/$GH_REPO/contents/CHANGELOG.md?ref=$1"; }
+          # The same section the Release workflow takes, without its blank first and last lines.
+          section() {
+            awk -v ver="$2" '
+              /^## \[/ { if (found) exit; if (index($0, "[" ver "]") > 0) { found=1; next } }
+              found && (seen || NF) { seen=1; print }
+            ' "$1"
+          }
+          read_at "$BEFORE" > before.md
+          read_at "$AFTER" > after.md
+          for version in $(sed -nE 's/^## \[([0-9][0-9A-Za-z.-]*)\].*/\1/p' after.md); do
+            new=$(section after.md "$version")
+            [ "$new" != "$(section before.md "$version")" ] || continue
+            if [ -z "$new" ]; then echo "::warning::$version has an empty section: its release is left as it is"; continue; fi
+            if ! found=$(gh release view "$version" --json tagName 2>&1); then
+              grep -q "release not found" <<<"$found" || { echo "::error::$version: $found"; exit 1; }
+              echo "$version isn't released yet: nothing to rewrite"
+              continue
+            fi
+            printf '%s\n' "$new" > notes.md
+            gh release edit "$version" --notes-file notes.md
+            echo "rewrote the notes of $version"
+          done
