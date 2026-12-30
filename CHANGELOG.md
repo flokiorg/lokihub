@@ -2,6 +2,8 @@
 
 ## [0.5.0]
 
+**Upgrading from 0.4.0?** Your coins and channels stay in your FLND node. 0.5.0 needs a new, empty database, though, so the hub loses its own records: app connections, what each member holds, payment history, settings, and any unfinished swap or channel order. Before you upgrade, pay your members, let swaps and channel orders finish, and back up the hub’s data folder: https://docs.flokicoin.org/lokihub/releases/0.5.0
+
 Adds the Cash Hub — multi-recipient cash bills served over NIP-CASH's private
 transport — and moves Circles onto member-generated connection keys and NIP-51
 follow sets. Hardens money-safety and privacy across both, and restricts the
