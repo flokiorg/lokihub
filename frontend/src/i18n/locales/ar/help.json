@@ -3,7 +3,7 @@
     "title": "الأسئلة الشائعة",
     "description": "تعرف على {{chain}} وشبكة Lightning وكيفية استخدام Hub الخاص بك.",
     "stillHaveQuestions": "هل لا تزال لديك أسئلة؟",
-    "communityDesc": "انضم إلى مجتمعنا على Discord للحصول على المساعدة وطرح الأسئلة والدردشة مع مستخدمي {{chain}} الآخرين.",
-    "joinDiscord": "انضم إلى Discord {{chain}}"
+    "communityDesc": "مجتمعنا على Nostr، وسيُفتح باب الانضمام قريبًا.",
+    "howToJoin": "كيفية الانضمام"
   }
 }

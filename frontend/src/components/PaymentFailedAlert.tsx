@@ -14,8 +14,7 @@ export function PaymentFailedAlert({
       <AlertDescription>
         <p>{errorMessage}</p>
         <p>
-          Try the payment again, review our FAQ, or contact the community on
-          Discord for help with failed payments.
+          Try the payment again, or review our FAQ.
         </p>
       </AlertDescription>
     </Alert>
