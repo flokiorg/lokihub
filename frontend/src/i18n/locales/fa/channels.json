@@ -168,7 +168,7 @@
     "waitingTx": "در انتظار تراکنش..."
   },
   "relay": {
-    "communityRelays": "رله‌های جامعه",
+    "communityRelays": "رله‌های پیشنهادی",
     "customRelays": "رله‌های سفارشی",
     "addCustomRelay": "افزودن رله سفارشی",
     "alreadyAdded": "این رله قبلاً اضافه شده",

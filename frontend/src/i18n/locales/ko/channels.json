@@ -158,7 +158,7 @@
     "waitingTx": "트랜잭션을 기다리는 중..."
   },
   "relay": {
-    "communityRelays": "커뮤니티 릴레이",
+    "communityRelays": "추천 릴레이",
     "customRelays": "사용자 지정 릴레이",
     "addCustomRelay": "사용자 지정 릴레이 추가",
     "alreadyAdded": "이 릴레이는 이미 추가되어 있습니다",

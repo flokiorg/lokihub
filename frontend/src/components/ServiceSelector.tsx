@@ -131,7 +131,7 @@ export function ServiceSelector({
               <CommandInput placeholder="Search providers..." />
               <CommandList>
                 <CommandEmpty>No provider found.</CommandEmpty>
-                <CommandGroup heading="Community Options">
+                <CommandGroup heading="Suggested Options">
                   {options.map((option) => (
                     <CommandItem
                       key={option.value}

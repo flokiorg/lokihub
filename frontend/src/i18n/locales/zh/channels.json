@@ -158,7 +158,7 @@
     "waitingTx": "等待交易..."
   },
   "relay": {
-    "communityRelays": "社区中继",
+    "communityRelays": "推荐中继",
     "customRelays": "自定义中继",
     "addCustomRelay": "添加自定义中继",
     "alreadyAdded": "此中继已添加",
