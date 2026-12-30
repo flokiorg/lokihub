@@ -256,7 +256,7 @@ Once the user has authorized the app connection a `nwc:success` message is sent 
 
 ## Help
 
-If you need help, please visit our community chat on Discord: [flokicoin.org/discord](https://flokicoin.org/discord).
+Our community is on Nostr, the way in opens soon. See [docs.flokicoin.org/join](https://docs.flokicoin.org/join).
 
 
 ## NIP-47 Supported Methods

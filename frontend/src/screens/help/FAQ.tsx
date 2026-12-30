@@ -59,9 +59,9 @@ export function FAQ() {
           <p className="text-sm text-muted-foreground mb-4">
             {t("faq.communityDesc")}
           </p>
-          <ExternalLink to="https://flokicoin.org/discord">
+          <ExternalLink to="https://docs.flokicoin.org/join">
             <Button>
-              {t("faq.joinDiscord")}
+              {t("faq.howToJoin")}
               <ExternalLinkIcon className="ms-2 h-4 w-4" />
             </Button>
           </ExternalLink>
