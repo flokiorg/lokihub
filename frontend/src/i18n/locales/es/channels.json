@@ -158,7 +158,7 @@
     "waitingTx": "Esperando transacción..."
   },
   "relay": {
-    "communityRelays": "Relés de la comunidad",
+    "communityRelays": "Relés sugeridos",
     "customRelays": "Relés personalizados",
     "addCustomRelay": "Agregar relé personalizado",
     "alreadyAdded": "Este relé ya está agregado",

@@ -224,7 +224,7 @@
     "increaseBtn": "زيادة رصيد الإنفاق"
   },
   "relay": {
-    "communityRelays": "ترحيلات المجتمع",
+    "communityRelays": "ترحيلات مقترحة",
     "customRelays": "ترحيلات مخصصة",
     "addCustomRelay": "إضافة ترحيل مخصص",
     "alreadyAdded": "هذا الترحيل مضاف بالفعل",

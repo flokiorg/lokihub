@@ -91,7 +91,7 @@
     "receiving": "Receiving"
   },
   "relay": {
-    "communityRelays": "Community Relays",
+    "communityRelays": "Suggested Relays",
     "customRelays": "Custom Relays",
     "addCustomRelay": "Add Custom Relay",
     "alreadyAdded": "This relay is already added",

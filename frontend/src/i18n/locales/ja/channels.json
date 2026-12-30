@@ -158,7 +158,7 @@
     "waitingTx": "トランザクションを待っています..."
   },
   "relay": {
-    "communityRelays": "コミュニティリレー",
+    "communityRelays": "おすすめのリレー",
     "customRelays": "カスタムリレー",
     "addCustomRelay": "カスタムリレーを追加",
     "alreadyAdded": "このリレーは既に追加済みです",
