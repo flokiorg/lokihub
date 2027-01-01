@@ -74,7 +74,7 @@ const run = async (hub, label) => {
   for (let i = 0; i < 10; i++) {
     const r = await post("/api/start", { unlockPassword: PASSWORD });
     const t = await r.text();
-    if (r.ok) {
+    if (r.status === 200) {
       const { token } = JSON.parse(t), info = await fetch(`${url}/api/info`, { headers: { authorization: `Bearer ${token}` } }).then(x => x.json());
       const node = await fetch(`${url}/api/node/connection-info`, { headers: { authorization: `Bearer ${token}` } }).then(x => x.json());
       return { token, version: info.version, setup: info.setupCompleted, running: info.running, node: node.pubkey };
@@ -89,9 +89,13 @@ const check = async (bin, node, label) => {
   const hub = await start(bin);
   if (!hub.info.setupCompleted) die(`${label} asks for a new setup`, hub.log());
   // After a restart the hub gives out no session before the password has started it.
-  const wrong = await unlock("not-the-password"), page = await links(), on = await run(hub, label);
+  const { status: wrong } = await post("/api/start", { unlockPassword: "not-the-password" });
+  if (wrong !== 401) die(`${label}: start answers ${wrong} to a wrong password (401 expected)`, hub.log());
+  // /api/start allows one attempt a second. Let its bucket refill before the right password.
+  await sleep(1500);
+  const page = await links(), on = await run(hub, label);
   const right = await unlock(PASSWORD);
-  if (right !== 200 || wrong !== 401) die(`${label}: unlock answers ${right} to the right password (200 expected), ${wrong} to a wrong one (401 expected)`);
+  if (right !== 200) die(`${label}: unlock answers ${right} after starting (200 expected)`);
   if (!on.running || on.node !== node) die(`${label}: running ${on.running}, on node ${on.node} instead of ${node}`, hub.log());
   await hub.stop();
   return { v: on.version, page, ...look() };
