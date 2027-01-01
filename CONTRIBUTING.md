@@ -22,3 +22,14 @@ Nostr, and [the way in opens soon](https://docs.flokicoin.org/join).
 
 Members bring a pull request over as [feps describes](https://github.com/flokiorg/feps/blob/main/CONTRIBUTING.md#for-members-bringing-a-pull-request-over),
 with this repository's name in place of `feps`.
+
+## Releasing (for members)
+
+A merge to `main` that changes `VERSION`, `CHANGELOG.md` or `.github/workflows/release.yaml` releases the version in
+`VERSION`, once CI's checks pass in the same run. Nobody has to start anything on GitHub.
+
+- A stable version (`0.5.1`) gets the Linux server and the Linux, Windows and macOS desktop apps. An rc (`0.6.0-rc.1`) gets
+  the Linux server alone. If one of them can't be built, nothing is published.
+- The top heading of `CHANGELOG.md` names the version, without `-rc.N`. Its section becomes the release's notes.
+- Nothing is released while that heading is `## [Unreleased]`, or once the version has its tag. To collect changes without
+  releasing them, keep `## [Unreleased]` on top.

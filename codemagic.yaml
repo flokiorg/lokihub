@@ -46,7 +46,7 @@ workflows:
         script: |
           set -e
           export PATH="$HOME/go/bin:$PATH"
-          chmod +x ops/scripts/build-ci-macos.sh
-          ./ops/scripts/build-ci-macos.sh
+          # Checks out the release's commit (SOURCE_SHA) first, then builds it.
+          bash ops/scripts/codemagic-build.sh
     artifacts:
       - ops/bin/*.dmg
