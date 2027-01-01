@@ -32,6 +32,9 @@ AppDir:
     env:
       APPDIR_LIBRARY_PATH: '$APPDIR/usr/lib/{{APPIMAGE_TRIPLET}}:$APPDIR/usr/lib'
 
+  after_runtime: |
+    bash "$SOURCE_DIR/../scripts/appimage-loader.sh" "$TARGET_APPDIR"
+
 AppImage:
   arch: '{{APPIMAGE_ARCH}}'
   file_name: '{{APPIMAGE_FILE_NAME}}'
