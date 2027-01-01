@@ -1,8 +1,10 @@
 // Installs one release over another, as a user's upgrade does, with a throwaway hub:
-//   node upgrade-test.mjs <old server .tar.gz> <new server .tar.gz>
-// The old server starts on an empty folder, is set up and gets a member's record. The new
-// one starts on the same folder. Setup, records and database layout must stay, and the
-// page must lead to the join page. No node, no relay account, no real coins.
+//   node upgrade-test.mjs <old server .tar.gz> <new server .tar.gz> <flnd .tar.gz> <lokid .tar.gz>
+// The old server is set up on an empty folder, starts on a real node (flnd, on a private
+// test chain) and gets a member. It is then started once more, as a control: what fails
+// there is this test's fault, not the new version's. Then the new server starts on the
+// same folder. Setup, password, node, member, records and database layout must stay, and
+// the page must lead to the join page. No real network, relay or coins.
 import { spawn, execFileSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
@@ -19,56 +21,102 @@ const die = (t, log = "") => {
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const unpack = (tgz, name) => {
+const kids = [];
+process.on("exit", () => kids.forEach(k => k.kill("SIGKILL")));
+const unpack = (tgz, name, bin = "lokihub") => {
   const to = path.join(dir, name);
   fs.mkdirSync(to);
-  execFileSync("tar", ["xzf", path.resolve(tgz), "-C", to]);
-  return path.join(to, "lokihub");
+  execFileSync("tar", ["--no-same-owner", "-xzf", path.resolve(tgz), "-C", to]);
+  return path.join(to, bin);
 };
 const start = async bin => {
-  const p = spawn(bin, [], { cwd: data, env: { PATH: process.env.PATH, HOME: data, WORK_DIR: data, PORT, DATABASE_URI: file, FAKE: process.env.FAKE ?? "" } });
+  const p = spawn(bin, [], { cwd: data, env: { PATH: process.env.PATH, HOME: data, WORK_DIR: data, PORT, NETWORK: "regtest", NWC_RELAY: "ws://127.0.0.1:9", DATABASE_URI: file, FAKE: process.env.FAKE ?? "" } });
+  kids.push(p);
   let log = "", code = null;
   for (const s of [p.stdout, p.stderr]) s.on("data", d => (log = (log + d).slice(-20000)));
   p.on("exit", (c, sig) => (code = c ?? sig));
   for (let i = 0; i < 120; i++) {
     if (code !== null) die(`${path.basename(path.dirname(bin))} server ended at start: ${code}`, log);
     const info = await fetch(`${url}/api/info`).then(r => (r.ok ? r.json() : null), () => null);
-    if (info) return { info, stop: async () => {
+    if (info) return { info, log: () => log, stop: async () => {
       p.kill("SIGTERM");
-      for (let j = 0; j < 120 && code === null; j++) await sleep(250);
-      if (code === null) { p.kill("SIGKILL"); die("the server did not stop in 30 s", log); }
+      for (let j = 0; j < 240 && code === null; j++) await sleep(250);
+      if (code === null) { p.kill("SIGKILL"); die("the server did not stop in 60 s", log); }
     } };
     await sleep(500);
   }
   die("no answer in 60 s", log);
 };
+const MEMBER = "upgrade-test member", PASSWORD = "upgrade-test";
 const look = () => {
   const d = new DatabaseSync(file);
   const layout = d.prepare("select name, sql from sqlite_master order by name").all().map(x => `${x.name}|${x.sql}`).join("\n");
   const tables = d.prepare("select name from sqlite_master where type = 'table' and name not like 'sqlite_%' order by name").all();
   const rows = Object.fromEntries(tables.map(t => [t.name, d.prepare(`select count(*) c from "${t.name}"`).get().c]));
-  const member = d.prepare("select * from apps where name = 'upgrade-test member'").get();
+  const member = d.prepare(`select * from apps where name = '${MEMBER}'`).get();
   d.close();
-  return { layout, rows, member: JSON.stringify(member) };
+  return { layout, rows, member };
 };
-const addRecords = () => {
-  const d = new DatabaseSync(file), row = { name: "upgrade-test member" };
-  for (const c of d.prepare("pragma table_info(apps)").all()) {
-    if (c.pk || c.name in row) continue;
-    if (/pubkey/.test(c.name)) row[c.name] = "ab".repeat(32);
-    else if (/date|time/i.test(c.type)) row[c.name] = "2027-01-01 00:00:00+00:00";
-    else if (c.notnull && c.dflt_value === null) row[c.name] = /int|num|bool/i.test(c.type) ? 0 : "";
+const post = (at, body, token) => fetch(`${url}${at}`, { method: "POST", body: JSON.stringify(body),
+  headers: { "content-type": "application/json", ...(token && { authorization: `Bearer ${token}` }) } });
+// The hub takes one unlock a second and answers 429 to the next, which says nothing about the password.
+const unlock = async unlockPassword => {
+  for (let i = 0; i < 5; i++) {
+    await sleep(1500);
+    const { status } = await post("/api/unlock", { unlockPassword, permission: "full", tokenExpiryDays: 1 });
+    if (status !== 429) return status;
   }
-  // A hub counts as set up once it has reached its node. This one has none, so say it did.
-  d.prepare("insert into user_configs (key, value, encrypted, created_at, updated_at) values ('NodeLastStartTime', '1767225600', 0, ?, ?)")
-    .run("2027-01-01 00:00:00+00:00", "2027-01-01 00:00:00+00:00");
-  const k = Object.keys(row);
-  d.prepare(`insert into apps (${k.map(x => `"${x}"`)}) values (${k.map(() => "?")})`).run(...Object.values(row));
-  d.close();
+  return 429;
 };
-// 401 is the hub's answer to a wrong password, before it looks at anything else.
-const unlocks = async unlockPassword => (await fetch(`${url}/api/unlock`, { method: "POST", headers: { "content-type": "application/json" },
-  body: JSON.stringify({ unlockPassword, permission: "full", tokenExpiryDays: 1 }) })).status !== 401;
+// Starts the hub on its node, as the owner does with the password. The node may need a moment.
+const run = async (hub, label) => {
+  let last = "";
+  for (let i = 0; i < 10; i++) {
+    const r = await post("/api/start", { unlockPassword: PASSWORD });
+    const t = await r.text();
+    if (r.ok) {
+      const { token } = JSON.parse(t), info = await fetch(`${url}/api/info`, { headers: { authorization: `Bearer ${token}` } }).then(x => x.json());
+      const node = await fetch(`${url}/api/node/connection-info`, { headers: { authorization: `Bearer ${token}` } }).then(x => x.json());
+      return { token, version: info.version, setup: info.setupCompleted, running: info.running, node: node.pubkey };
+    }
+    last = `${r.status} ${t.slice(0, 200)}`;
+    await sleep(3000);
+  }
+  die(`${label} does not start on its node: ${last}`, hub.log());
+};
+// A server started on a folder that is set up: what a user meets there. It tells its version only after the password.
+const check = async (bin, node, label) => {
+  const hub = await start(bin);
+  if (!hub.info.setupCompleted) die(`${label} asks for a new setup`, hub.log());
+  const right = await unlock(PASSWORD), wrong = await unlock("not-the-password");
+  if (right !== 200 || wrong !== 401) die(`${label}: unlock answers ${right} to the right password (200 expected), ${wrong} to a wrong one (401 expected)`);
+  const page = await links(), on = await run(hub, label);
+  if (!on.running || on.node !== node) die(`${label}: running ${on.running}, on node ${on.node} instead of ${node}`, hub.log());
+  await hub.stop();
+  return { v: on.version, page, ...look() };
+};
+// A real node on a private chain that has nothing but its first block.
+const startNode = async (flnd, lokid) => {
+  const lnd = path.join(dir, "flnd"), out = {}, sh = (name, bin, args) => {
+    const p = spawn(bin, args, { cwd: dir, env: { PATH: process.env.PATH, HOME: dir } });
+    kids.push(p);
+    out[name] = "";
+    for (const s of [p.stdout, p.stderr]) s.on("data", d => (out[name] = (out[name] + d).slice(-8000)));
+    p.on("exit", c => (out.ended ??= `${name} ended: ${c}`));
+  };
+  const all = () => `${out.ended ?? ""}\n${out.lokid}\n${out.flnd ?? ""}`;
+  sh("lokid", lokid, ["--regtest", `--datadir=${dir}/lokid`, `--logdir=${dir}/lokid-log`, "--listen=127.0.0.1:25212", "--rpclisten=127.0.0.1:25999",
+    "--rpcuser=t", "--rpcpass=t", "--notls", "--nodnsseed", "--nobanning", "--miningaddr=fcrt1qqurswpc8qurswpc8qurswpc8qurswpc8twzy0z"]);
+  const mine = () => fetch("http://127.0.0.1:25999/", { method: "POST", headers: { authorization: `Basic ${btoa("t:t")}` },
+    body: '{"jsonrpc":"1.0","id":1,"method":"generate","params":[1]}' }).then(r => r.json()).then(r => !r.error, () => false);
+  for (let i = 0; !(await mine()); i++) { if (i > 60 || out.ended) die("the test chain does not start", all()); await sleep(1000); }
+  sh("flnd", flnd, [`--lnddir=${lnd}`, "--flokicoin.active", "--flokicoin.regtest", "--flokicoin.node=neutrino", "--neutrino.connect=127.0.0.1:25212",
+    "--noseedbackup", "--nobootstrap", "--norest", "--listen=127.0.0.1:27001", "--rpclisten=127.0.0.1:27011"]);
+  const find = name => (fs.existsSync(lnd) ? fs.readdirSync(lnd, { recursive: true }) : []).find(f => path.basename(f) === name);
+  for (let i = 0; !(find("admin.macaroon") && find("tls.cert")); i++) { if (i > 90 || out.ended) die("the test node does not start", all()); await sleep(1000); }
+  const hex = name => fs.readFileSync(path.join(lnd, find(name))).toString("hex");
+  return { flndAddress: "127.0.0.1:27011", flndCertHex: hex("tls.cert"), flndMacaroonHex: hex("admin.macaroon") };
+};
 // Every script the page loads, and the ones those name.
 const links = async () => {
   const seen = new Set(), todo = [...(await (await fetch(`${url}/`)).text()).matchAll(/(?:src|href)="([^"]+\.js)"/g)].map(m => m[1]);
@@ -88,25 +136,31 @@ const links = async () => {
 };
 
 const [before, after] = [unpack(process.argv[2], "old"), unpack(process.argv[3], "new")];
-let hub = await start(before);
-const from = hub.info.version;
-const set = await fetch(`${url}/api/setup`, { method: "POST", headers: { "content-type": "application/json" },
-  body: JSON.stringify({ unlockPassword: "upgrade-test", backendType: "FLND", flndAddress: "127.0.0.1:1", flndCertHex: "00", flndMacaroonHex: "00" }) });
-if (!set.ok) die(`setup of ${from}: ${set.status} ${await set.text()}`);
-await hub.stop();
-addRecords();
-const a = look();
+const node = await startNode(unpack(process.argv[4], "flnd-bin", "flnd"), unpack(process.argv[5], "lokid-bin", "lokid"));
 
-hub = await start(after);
-const to = hub.info.version, page = await links(), kept = hub.info.setupCompleted;
-const right = await unlocks("upgrade-test"), wrong = await unlocks("not-the-password");
+const hub = await start(before), from = hub.info.version;
+if (hub.info.setupCompleted) die(`${from} counts an empty folder as set up`);
+const set = await post("/api/setup", { unlockPassword: PASSWORD, backendType: "FLND", ...node });
+if (!set.ok) die(`setup of ${from}: ${set.status} ${await set.text()}`);
+const first = await run(hub, from);
+if (!first.setup || !first.running || !first.node) die(`${from} on its node: setup done ${first.setup}, running ${first.running}, node ${first.node}`, hub.log());
+const made = await post("/api/apps", { name: MEMBER, scopes: ["get_info", "make_invoice", "pay_invoice"], maxAmount: 1000, budgetRenewal: "monthly" }, first.token);
+if (!made.ok) die(`${from} can't add a member: ${made.status} ${await made.text()}`);
 await hub.stop();
-const b = look();
+const a = look();
+const again = await check(before, first.node, `${from}, started again,`);
+const b = await check(after, first.node, "the new version"), to = b.v, page = b.page;
+
 if (from === to) die(`both servers say ${from}`);
-if (!kept) die(`${to} asks for a new setup`);
-if (!right || wrong) die(`${to}: the old password ${right ? "opens" : "doesn't open"} it, a wrong one ${wrong ? "opens" : "doesn't open"} it`);
-if (a.member !== b.member) die(`${to} changed the member's record`);
-for (const t of Object.keys(a.rows)) if (!(b.rows[t] >= a.rows[t])) die(`${to} lost rows of ${t}: ${a.rows[t]}, then ${b.rows[t]}`);
+if (!a.member || !again.member) die(`${from} itself lost the member`);
+if (!b.member) die(`${to} lost the member`);
+// What the old version changes by itself at a restart says nothing about the new one.
+const changed = Object.keys(a.member).filter(k => a.member[k] === again.member[k] && a.member[k] !== b.member[k]);
+if (changed.length) die(`${to} changed the member's ${changed.join(", ")}`);
+for (const t of Object.keys(again.rows)) if (!(b.rows[t] >= again.rows[t])) die(`${to} lost rows of ${t}: ${again.rows[t]}, then ${b.rows[t]}`);
 if (!page.scripts || !page.join || page.discord) die(`the page of ${to}: ${page.scripts} scripts, ${page.join} join links, ${page.discord} Discord links`);
-say(`${from} to ${to}: starts on the old folder, setup, password and member kept, database layout ${a.layout === b.layout ? "unchanged" : "migrated"}; its page has the join link and no Discord link`);
-fs.rmSync(dir, { recursive: true });
+say(`${from} on a real node: set up, restarts, password and member kept`);
+say(`${from} to ${to}: starts on the old folder and the same node, no new setup; password, member and records kept, database layout ${again.layout === b.layout ? "unchanged" : "migrated"}; its page has the join link and no Discord link`);
+kids.forEach(k => k.kill("SIGKILL"));
+fs.rmSync(dir, { recursive: true, force: true });
+process.exit(0);
