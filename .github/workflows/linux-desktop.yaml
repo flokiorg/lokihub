@@ -12,6 +12,7 @@ on:
       - .github/workflows/linux-desktop.yaml
       - ops/packaging/**
       - ops/scripts/appimage-loader.sh
+      - ops/scripts/appimage-builder-versions.sh
       - ops/scripts/start-check.sh
       - wails/wails_app.go
   workflow_dispatch:
@@ -126,6 +127,14 @@ jobs:
             strace util-linux zsync
           sudo pip3 install --break-system-packages appimage-builder==1.1.0 \
             || sudo pip3 install appimage-builder==1.1.0
+          cd /
+          module=$(python3 -c 'import appimagebuilder; print(appimagebuilder.__path__[0])')
+          sudo bash "$GITHUB_WORKSPACE/ops/scripts/appimage-builder-versions.sh" "$module"
+          python3 -c '
+          import appimagebuilder.modules.deploy.apt.deploy
+          from appimagebuilder.modules.deploy.apt.package import Package as P
+          old, new = P("a", "1.21.1ubuntu2", "amd64"), P("a", "1.21.1ubuntu2.3", "amd64")
+          assert new > old and not old > new'
 
       - name: Run Linux Desktop Build Script
         env:
