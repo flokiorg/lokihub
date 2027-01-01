@@ -153,6 +153,9 @@ func windowOptions(assets embed.FS, appIcon []byte, handler nethttp.Handler) *op
 		},
 		Linux: &linux.Options{
 			Icon: appIcon,
+			// Supplying Linux options bypasses Wails' nil-options default.
+			// Keep the window usable without hardware acceleration, as on Xvfb.
+			WebviewGpuPolicy: linux.WebviewGpuPolicyNever,
 		},
 	}
 }
