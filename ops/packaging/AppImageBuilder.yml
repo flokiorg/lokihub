@@ -16,6 +16,9 @@ AppDir:
     sources:
       - sourceline: '{{APPIMAGE_APT_SOURCE}}'
         key_url: 'http://keyserver.ubuntu.com/pks/lookup?op=get&search=0x871920D1991BC93C'
+      # The release's first packages alone would bring a WebKit without its security fixes.
+      - sourceline: '{{APPIMAGE_APT_UPDATES}}'
+        key_url: 'http://keyserver.ubuntu.com/pks/lookup?op=get&search=0x871920D1991BC93C'
 
     include:
       - libgtk-3-0
@@ -29,6 +32,11 @@ AppDir:
       - usr/share/lintian
 
   runtime:
+    # WebKit starts its helper programs from a fixed path. Without this it takes the
+    # system's, of another version, and the window stays empty.
+    path_mappings:
+      - '/usr/lib/{{APPIMAGE_TRIPLET}}/webkit2gtk-4.0:$APPDIR/usr/lib/{{APPIMAGE_TRIPLET}}/webkit2gtk-4.0'
+      - '/usr/lib/{{APPIMAGE_TRIPLET}}/webkit2gtk-4.1:$APPDIR/usr/lib/{{APPIMAGE_TRIPLET}}/webkit2gtk-4.1'
     env:
       APPDIR_LIBRARY_PATH: '$APPDIR/usr/lib/{{APPIMAGE_TRIPLET}}:$APPDIR/usr/lib'
 
