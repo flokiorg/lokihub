@@ -1,0 +1,40 @@
+name: Upgrade test
+
+# Installs the released Linux server TO over FROM, with a throwaway hub, and checks
+# that it starts and keeps its data. It only reads and publishes nothing. To try
+# another pair, change FROM and TO.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/upgrade-test.yaml
+      - ops/scripts/upgrade-test.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FROM: "0.5.0"
+  TO: "0.5.1"
+
+jobs:
+  server:
+    name: Server over the old one
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Fetch both releases and upgrade
+        run: |
+          set -euo pipefail
+          for v in "$FROM" "$TO"; do
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/$v.tar.gz" "https://github.com/$GITHUB_REPOSITORY/releases/download/$v/lokihub-server-linux-amd64-$v.tar.gz"
+          done
+          node --no-warnings ops/scripts/upgrade-test.mjs "$RUNNER_TEMP/$FROM.tar.gz" "$RUNNER_TEMP/$TO.tar.gz"
