@@ -10,15 +10,16 @@ sudo apt-get install -yq xvfb xdotool imagemagick dbus-x11 > /dev/null
 sudo apt-get install -yq "$(realpath "$DEB")" > /dev/null
 chmod +x "$APPIMAGE"
 
+LEVEL=error
 check() { # check <what> <command...>
   WHAT=$1; shift
   HOME=$(mktemp -d); LOG=$HOME/out.log
-  export WHAT TITLE HOME LOG
+  export WHAT TITLE HOME LOG LEVEL
   unset XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME
   # No graphics card here: WebKit must draw without one.
   export WEBKIT_DISABLE_DMABUF_RENDERER=1 LIBGL_ALWAYS_SOFTWARE=1
   timeout 180 xvfb-run -a -s '-screen 0 1280x1000x24' dbus-run-session -- bash -c '
-    fail() { echo "::error title=Start check, $WHAT::$1. Last lines: $(tail -n 8 "$LOG" | cut -c1-250 | tr "\n" "|")"; kill -- -$app 2>/dev/null; exit 1; }
+    fail() { echo "::$LEVEL title=Start check, $WHAT::$1. Last lines: $(tail -n 8 "$LOG" | cut -c1-250 | tr "\n" "|")"; kill -- -$app 2>/dev/null; exit 1; }
     setsid "$@" > "$LOG" 2>&1 & app=$!
     w= n=0
     for _ in $(seq 60); do
@@ -40,3 +41,9 @@ check() { # check <what> <command...>
 }
 check "$(basename "$DEB")" "$COMMAND"
 check "$(basename "$APPIMAGE")" "$(realpath "$APPIMAGE")" --appimage-extract-and-run
+
+# The AppImage brings its own WebKit. Does it do without the system's? Only told, for now.
+LEVEL=warning
+if sudo apt-get purge -yq "libwebkit2gtk-4*" > /dev/null; then
+  check "$(basename "$APPIMAGE"), no WebKit installed" "$(realpath "$APPIMAGE")" --appimage-extract-and-run || true
+fi
