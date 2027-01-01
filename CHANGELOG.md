@@ -16,6 +16,13 @@ window. Nothing changes in the wallet, the node or the database since 0.5.0.
   24.04 also lacked their program loader. Each `.deb` and AppImage build must open its
   window and draw its page before the release is published. RPM packages have no
   installation or startup check. The Linux server, Windows and macOS were not affected.
+- Linux desktop: the AppImages no longer open an empty window.
+
+### Known limits
+
+- Linux AppImages need WebKitGTK installed on your system: without it, the app ends right
+  after the start. Files with `ubuntu24.04` in their name need `libwebkit2gtk-4.1-0`, the
+  others `libwebkit2gtk-4.0-37` (package names on Ubuntu). The `.deb` asks for it by itself.
 
 ## [0.5.1]
 

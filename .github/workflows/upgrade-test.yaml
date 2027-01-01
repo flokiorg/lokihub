@@ -2,7 +2,8 @@ name: Upgrade test
 
 # Installs the released Linux server TO over FROM, with a throwaway hub on a real node
 # and a private test chain, and checks that it starts and keeps its data. It publishes
-# nothing. To try others, change FROM and the list of versions.
+# nothing. To try others, change FROM and the list of versions. It starts only when this
+# file or its script changes on main: change it in the PR that releases a version.
 
 on:
   push:
