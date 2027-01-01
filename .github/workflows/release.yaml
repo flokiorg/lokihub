@@ -20,8 +20,20 @@ name: Release
 # are one commit by construction.
 #
 # dry_run=true builds the selected platforms but publishes nothing.
+#
+# A merge to main that changes VERSION, CHANGELOG.md or this file releases the
+# version in VERSION by itself: nobody has to start anything on GitHub. A stable
+# version gets every platform, an rc the Linux server alone. It ends without a
+# release while the top CHANGELOG.md heading is Unreleased or the version has its
+# tag already. The choices above are for a run started by hand.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - VERSION
+      - CHANGELOG.md
+      - .github/workflows/release.yaml
   workflow_dispatch:
     inputs:
       include_linux_desktop:
@@ -41,31 +53,130 @@ on:
         type: boolean
         default: false
 
+# One release at a time. A run that waits is not cancelled by one that runs.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
 jobs:
+  # Decides, without any write access, whether there is something to release and
+  # for which platforms.
+  check:
+    name: Anything to release?
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.decide.outputs.release }}
+      desktop: ${{ steps.decide.outputs.desktop }}
+      windows: ${{ steps.decide.outputs.windows }}
+      macos: ${{ steps.decide.outputs.macos }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Compare VERSION with CHANGELOG.md and the tags
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          DESKTOP_INPUT: ${{ inputs.include_linux_desktop }}
+          WINDOWS_INPUT: ${{ inputs.include_windows }}
+          MACOS_INPUT: ${{ inputs.include_macos }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          build() {
+            {
+              echo "release=true"
+              echo "desktop=$1"
+              echo "windows=$2"
+              echo "macos=$3"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+
+          # Started by hand: build what was ticked. Publishing checks the version.
+          if [ "$EVENT" != "push" ]; then
+            build "$DESKTOP_INPUT" "$WINDOWS_INPUT" "$MACOS_INPUT"
+          fi
+
+          nothing() {
+            echo "::notice::No release: $1"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+
+          TOP=$(grep -m1 -oP '^## \[\K[^\]]+' CHANGELOG.md || true)
+          TAG=$(tr -d '[:space:]' < VERSION)
+          if [ "$TOP" = "Unreleased" ]; then
+            nothing "the top CHANGELOG.md heading is Unreleased"
+          fi
+          if ! [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::VERSION '$TAG' is not a version like 1.2.3"
+            exit 1
+          fi
+
+          # 0: the tag exists. 2: it doesn't. Anything else: no answer, so stop.
+          CODE=0
+          git ls-remote --exit-code origin "refs/tags/$TAG" > /dev/null || CODE=$?
+          if [ "$CODE" = "0" ]; then
+            nothing "$TAG has its tag already. Take the next version number"
+          fi
+          if [ "$CODE" != "2" ]; then
+            echo "::error::Could not read the tags (git ls-remote: $CODE)"
+            exit 1
+          fi
+
+          # An rc takes the notes of the version it leads to: 1.2.3-rc.1 those of 1.2.3.
+          if [ "$TOP" != "${TAG%%-*}" ]; then
+            echo "::error::VERSION says '$TAG' but the top CHANGELOG.md heading is '$TOP'. Change both together."
+            exit 1
+          fi
+
+          echo "To release: $TAG"
+          if [[ "$TAG" == *-* ]]; then
+            build false false false
+          fi
+          build true true true
+
+  # A release is never built from a state that would not also pass CI.
+  ci:
+    name: CI
+    needs: check
+    if: needs.check.outputs.release == 'true'
+    uses: ./.github/workflows/ci.yaml
+
   linux-server:
     name: Linux server
+    needs: [check, ci]
     uses: ./.github/workflows/linux-server.yaml
     secrets: inherit
 
   linux-desktop:
     name: Linux desktop
-    if: ${{ inputs.include_linux_desktop }}
+    needs: [check, ci]
+    if: needs.check.outputs.desktop == 'true'
     uses: ./.github/workflows/linux-desktop.yaml
     secrets: inherit
 
   windows:
     name: Windows
-    if: ${{ inputs.include_windows }}
+    needs: [check, ci]
+    if: needs.check.outputs.windows == 'true'
     uses: ./.github/workflows/windows.yaml
     secrets: inherit
 
   macos:
     name: macOS (GitHub)
-    if: ${{ inputs.include_macos }}
+    needs: [check, ci]
+    if: needs.check.outputs.macos == 'true'
     runs-on: macos-14
+    # Set only once the .dmg is uploaded. The job's own result can't tell:
+    # continue-on-error may report a failed job as a success.
+    outputs:
+      built: ${{ steps.built.outputs.built }}
     # A GitHub macOS runner can be capacity-cancelled or fail; that must fall
     # through to the Codemagic fallback below, not block the release.
     continue-on-error: true
@@ -73,7 +184,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Read Version
         shell: bash
         run: |
@@ -81,11 +192,11 @@ jobs:
           [ -n "$TAG" ] || { echo "::error::VERSION empty"; exit 1; }
           echo "TAG=$TAG" >> "$GITHUB_ENV"
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: go.mod
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
           cache: yarn
@@ -102,24 +213,31 @@ jobs:
           chmod +x ops/scripts/build-ci-macos.sh
           ./ops/scripts/build-ci-macos.sh
       - name: Upload Artifacts (macOS)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: artifacts-macos-${{ env.TAG }}
           path: ops/bin/*.dmg
           if-no-files-found: error
+      - name: Say the .dmg is there
+        id: built
+        run: echo "built=true" >> "$GITHUB_OUTPUT"
 
   macos_codemagic:
     name: macOS (Codemagic fallback)
-    needs: [macos]
+    needs: [check, ci, macos]
     # Only when the GitHub macOS runner did not succeed (capacity-cancelled or
     # failed): build the .dmg externally on Codemagic.
-    if: ${{ always() && inputs.include_macos && needs.macos.result != 'success' }}
+    if: >-
+      ${{ always() &&
+          needs.ci.result == 'success' &&
+          needs.check.outputs.macos == 'true' &&
+          needs.macos.outputs.built != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Read Version
         shell: bash
@@ -134,56 +252,12 @@ jobs:
           CM_APP_ID: ${{ secrets.CODEMAGIC_APP_ID }}
           CM_WORKFLOW: lokihub-macos
           REF: ${{ github.ref_name }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -z "${CM_TOKEN:-}" ] || [ -z "${CM_APP_ID:-}" ]; then
-            echo "::error::include_macos=true but CODEMAGIC_API_TOKEN / CODEMAGIC_APP_ID secrets are not set. Connect Codemagic first (see codemagic.yaml)."
-            exit 1
-          fi
-          echo "Triggering Codemagic build ($CM_WORKFLOW on $REF)..."
-          build_id=$(curl -sS -X POST https://api.codemagic.io/builds \
-            -H "x-auth-token: $CM_TOKEN" -H "Content-Type: application/json" \
-            -d "{\"appId\":\"$CM_APP_ID\",\"workflowId\":\"$CM_WORKFLOW\",\"branch\":\"$REF\"}" \
-            | jq -r '.buildId')
-          if [ -z "$build_id" ] || [ "$build_id" = "null" ]; then
-            echo "::error::Codemagic did not return a buildId"; exit 1
-          fi
-          echo "Codemagic buildId=$build_id; polling..."
-          status=""
-          for _ in $(seq 1 120); do          # up to ~60 min (30s * 120)
-            sleep 30
-            resp=$(curl -sS https://api.codemagic.io/builds/"$build_id" -H "x-auth-token: $CM_TOKEN")
-            status=$(echo "$resp" | jq -r '.build.status')
-            echo "  status=$status"
-            case "$status" in
-              finished) break ;;
-              failed|timeout|canceled|skipped) echo "::error::Codemagic build $status"; exit 1 ;;
-            esac
-          done
-          [ "$status" = "finished" ] || { echo "::error::Codemagic build did not finish in time (last status: $status)"; exit 1; }
-          mkdir -p ops/bin
-          out="ops/bin/lokihub-desktop-macos-${TAG}.dmg"
-          # Codemagic may expose the .dmg directly, or inside its artifacts bundle
-          # zip (<project>_<n>_artifacts.zip). Handle both.
-          dmg_url=$(echo "$resp" | jq -r '.build.artefacts[]? | select(.name|endswith(".dmg")) | .url' | head -1)
-          if [ -n "$dmg_url" ] && [ "$dmg_url" != "null" ]; then
-            echo "Downloading .dmg: $dmg_url"
-            curl -sSL -H "x-auth-token: $CM_TOKEN" -o "$out" "$dmg_url"
-          else
-            bundle_url=$(echo "$resp" | jq -r '.build.artefacts[]? | select(.name|endswith(".zip")) | .url' | head -1)
-            [ -n "$bundle_url" ] && [ "$bundle_url" != "null" ] || { echo "::error::no .dmg or bundle artifact in Codemagic build"; exit 1; }
-            echo "Downloading bundle: $bundle_url"
-            curl -sSL -H "x-auth-token: $CM_TOKEN" -o /tmp/cm-bundle.zip "$bundle_url"
-            unzip -o -j /tmp/cm-bundle.zip '*.dmg' -d ops/bin/
-            found=$(ls ops/bin/*.dmg 2>/dev/null | head -1)
-            [ -n "$found" ] || { echo "::error::Codemagic bundle contained no .dmg"; exit 1; }
-            [ "$found" = "$out" ] || mv "$found" "$out"
-          fi
-          ls -lh ops/bin/*.dmg
+          # The branch may move on; the .dmg must be of this run's commit.
+          SOURCE_SHA: ${{ github.sha }}
+        run: bash ops/scripts/codemagic-dmg.sh
 
       - name: Upload Artifacts (macOS)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: artifacts-macos-${{ env.TAG }}
           path: ops/bin/*.dmg
@@ -191,7 +265,7 @@ jobs:
 
   publish:
     name: Publish Release
-    needs: [linux-server, linux-desktop, windows, macos, macos_codemagic]
+    needs: [check, linux-server, linux-desktop, windows, macos, macos_codemagic]
     # Run unless cancelled, as long as the always-on Linux server succeeded and
     # every OTHER platform either succeeded or was skipped (i.e. not opted in).
     # An opted-in platform that failed leaves its result = 'failure' and blocks.
@@ -200,15 +274,15 @@ jobs:
           needs.linux-server.result == 'success' &&
           needs.linux-desktop.result != 'failure' &&
           needs.windows.result != 'failure' &&
-          (!inputs.include_macos ||
-           needs.macos.result == 'success' ||
+          (needs.check.outputs.macos != 'true' ||
+           needs.macos.outputs.built == 'true' ||
            needs.macos_codemagic.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Read Version
         shell: bash
@@ -236,9 +310,11 @@ jobs:
           { echo "notes<<RELEASE_NOTES_EOF"; echo "$NOTES"; echo "RELEASE_NOTES_EOF"; } >> "$GITHUB_OUTPUT"
 
       - name: Download this run's build artifacts
-        uses: actions/download-artifact@v4.3.0
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: artifacts
+          # Only the packages: the CI jobs of this run leave frontend-dist too.
+          pattern: artifacts-*
 
       - name: Display Artifacts
         run: ls -R artifacts
@@ -246,9 +322,9 @@ jobs:
       - name: Verify artifacts (version + required/opted-in platforms)
         shell: bash
         env:
-          WANT_LINUX_DESKTOP: ${{ inputs.include_linux_desktop }}
-          WANT_WINDOWS: ${{ inputs.include_windows }}
-          WANT_MACOS: ${{ inputs.include_macos }}
+          WANT_LINUX_DESKTOP: ${{ needs.check.outputs.desktop }}
+          WANT_WINDOWS: ${{ needs.check.outputs.windows }}
+          WANT_MACOS: ${{ needs.check.outputs.macos }}
         run: |
           set -euo pipefail
           # Staleness guard: every file carries exactly $TAG, not $TAG+digit.
@@ -267,9 +343,11 @@ jobs:
           echo "artifacts OK for ${TAG} ($(grep -c . <<<"$versioned") files)"
 
       - name: Create Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ env.TAG }}
+          # The commit this run built, even if main has moved on meanwhile.
+          target_commitish: ${{ github.sha }}
           name: Release ${{ env.TAG }}
           body: ${{ steps.notes.outputs.notes }}
           files: artifacts/**/*

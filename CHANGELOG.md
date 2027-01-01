@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.1]
+
+Points to Flokicoin's community on Nostr instead of Discord. Nothing changes in the
+wallet, the node or the database since 0.5.0.
+
+**Upgrading from 0.5.0?** Install it over 0.5.0: your hub keeps its data.
+
+**Upgrading from 0.4.0?** What 0.5.0 asked for still holds. Your coins and channels stay in your FLND node, but the hub needs a new, empty database, so it loses its own records: app connections, what each member holds, payment history, settings, and any unfinished swap or channel order. Before you upgrade, pay your members, let swaps and channel orders finish, and back up the hub’s data folder: https://docs.flokicoin.org/lokihub/releases/0.5.0
+
+### Changed
+
+- Help: the FAQ's Discord button is now "How to join" and leads to
+  https://docs.flokicoin.org/join. Our community is on Nostr, the way in opens soon.
+- A failed payment's message no longer sends you to Discord.
+- The lists of relays and service providers say "Suggested" instead of "Community".
+
 ## [0.5.0]
 
 **Upgrading from 0.4.0?** Your coins and channels stay in your FLND node. 0.5.0 needs a new, empty database, though, so the hub loses its own records: app connections, what each member holds, payment history, settings, and any unfinished swap or channel order. Before you upgrade, pay your members, let swaps and channel orders finish, and back up the hub’s data folder: https://docs.flokicoin.org/lokihub/releases/0.5.0
