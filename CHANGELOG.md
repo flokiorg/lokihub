@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.2]
+
+**Using the Linux desktop app?** Take this version: no earlier Linux desktop package opens its
+window. Nothing changes in the wallet, the node or the database since 0.5.0.
+
+**Upgrading from 0.5.0 or 0.5.1?** Install it over them: your hub keeps its data.
+
+**Upgrading from 0.4.0?** What 0.5.0 asked for still holds. Your coins and channels stay in your FLND node, but the hub needs a new, empty database, so it loses its own records: app connections, what each member holds, payment history, settings, and any unfinished swap or channel order. Before you upgrade, pay your members, let swaps and channel orders finish, and back up the hub’s data folder: https://docs.flokicoin.org/lokihub/releases/0.5.0
+
+### Fixed
+
+- Linux desktop: the app opens its window. The packages were built without their window
+  code, so the app ended right after the start. Each Linux desktop package is now started
+  before it is published, and must open its window and draw its page. The Linux server,
+  Windows and macOS were not affected.
+
 ## [0.5.1]
 
 Points to Flokicoin's community on Nostr instead of Discord. Nothing changes in the

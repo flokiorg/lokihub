@@ -94,7 +94,12 @@ mkdir -p build/bin
 BASENAME="lokihub-desktop-${GOOS}-${GOARCH}"
 LDFLAGS="-X 'github.com/flokiorg/lokihub/internal/buildinfo.Tag=${VERSION_STRING}'"
 
-go build -trimpath -tags wails -ldflags "${LDFLAGS} -s -w" \
+# production and desktop are what "wails build" adds by itself: without them Wails
+# compiles a stub and the app never opens a window. webkit2_41 is for systems that
+# have WebKitGTK 4.1 only, such as Ubuntu 24.04.
+WEBKIT_TAG=""
+pkg-config --exists webkit2gtk-4.0 || WEBKIT_TAG=",webkit2_41"
+go build -trimpath -tags wails,desktop,production${WEBKIT_TAG} -ldflags "${LDFLAGS} -s -w" \
     -o "build/bin/${BASENAME}" .
 go build -trimpath -ldflags "-s -w" -o "build/bin/lokihub-mcp" ./cmd/mcp
 

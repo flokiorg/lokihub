@@ -152,6 +152,12 @@ jobs:
       - name: Move AppImage to artifact dir
         run: mv lokihub-desktop-linux*.AppImage ops/bin/
 
+      # Nothing is published that doesn't start: a failure here blocks the release.
+      - name: Start the .deb and the AppImage
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: ops/scripts/start-check.sh Lokihub lokihub ops/bin/*.deb ops/bin/*.AppImage
+
       - name: Upload Artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
