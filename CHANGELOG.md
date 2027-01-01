@@ -13,9 +13,9 @@ window. Nothing changes in the wallet, the node or the database since 0.5.0.
 
 - Linux desktop: the app opens its window. The packages were built without their window
   code, so the app ended right after the start. The AppImages for arm64 and for Ubuntu
-  24.04 also lacked their program loader. Each Linux desktop package is now started
-  before it is published, and must open its window and draw its page. The Linux server,
-  Windows and macOS were not affected.
+  24.04 also lacked their program loader. Each `.deb` and AppImage build must open its
+  window and draw its page before the release is published. RPM packages have no
+  installation or startup check. The Linux server, Windows and macOS were not affected.
 
 ## [0.5.1]
 
