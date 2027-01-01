@@ -1,7 +1,8 @@
 name: Upgrade test
 
-# Installs the released Linux server TO over FROM, with a throwaway hub, and checks
-# that it starts and keeps its data. It only reads and publishes nothing. To try
+# Installs the released Linux server TO over FROM, with a throwaway hub on a real node
+# and a private test chain, and checks that it starts and keeps its data. It publishes
+# nothing. To try
 # another pair, change FROM and TO.
 
 on:
@@ -18,6 +19,8 @@ permissions:
 env:
   FROM: "0.5.0"
   TO: "0.5.1"
+  FLND: v0.2.7
+  LOKID: v0.26.5
 
 jobs:
   server:
@@ -37,4 +40,8 @@ jobs:
           for v in "$FROM" "$TO"; do
             curl -fsSL --retry 3 -o "$RUNNER_TEMP/$v.tar.gz" "https://github.com/$GITHUB_REPOSITORY/releases/download/$v/lokihub-server-linux-amd64-$v.tar.gz"
           done
-          node --no-warnings ops/scripts/upgrade-test.mjs "$RUNNER_TEMP/$FROM.tar.gz" "$RUNNER_TEMP/$TO.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/flnd.tar.gz" "https://github.com/flokiorg/flnd/releases/download/$FLND/flnd-linux-amd64-$FLND.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/lokid.tar.gz" "https://github.com/flokiorg/go-flokicoin/releases/download/$LOKID/lokid-linux-amd64-$LOKID.tar.gz"
+          # Without a network: the throwaway hub must reach no real relay or node.
+          sudo unshare -n bash -c 'ip link set lo up && exec runuser -u "$0" -- "$@"' "$(id -un)" env PATH="$PATH" HOME="$HOME" TMPDIR="$RUNNER_TEMP" \
+            node --no-warnings ops/scripts/upgrade-test.mjs "$RUNNER_TEMP/$FROM.tar.gz" "$RUNNER_TEMP/$TO.tar.gz" "$RUNNER_TEMP/flnd.tar.gz" "$RUNNER_TEMP/lokid.tar.gz"
