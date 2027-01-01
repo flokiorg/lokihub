@@ -2,8 +2,7 @@ name: Upgrade test
 
 # Installs the released Linux server TO over FROM, with a throwaway hub on a real node
 # and a private test chain, and checks that it starts and keeps its data. It publishes
-# nothing. To try
-# another pair, change FROM and TO.
+# nothing. To try others, change FROM and the list of versions.
 
 on:
   push:
@@ -18,15 +17,20 @@ permissions:
 
 env:
   FROM: "0.5.0"
-  TO: "0.5.1"
   FLND: v0.2.7
   LOKID: v0.26.5
 
 jobs:
   server:
-    name: Server over the old one
+    name: Server ${{ matrix.to }} over the old one
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        to: ["0.5.1", "0.5.2"]
+    env:
+      TO: ${{ matrix.to }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -34,7 +38,14 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
+      # A version may still be building when this starts.
+      - name: Wait until the release is out
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TO/lokihub-server-linux-amd64-$TO.tar.gz"
+          for _ in $(seq 140); do curl -fsSLI -o /dev/null "$url" 2> /dev/null && exit 0; sleep 60; done
+          echo "::error title=Upgrade test::$TO is not published"; exit 1
       - name: Fetch both releases and upgrade
+        timeout-minutes: 10
         run: |
           set -euo pipefail
           for v in "$FROM" "$TO"; do

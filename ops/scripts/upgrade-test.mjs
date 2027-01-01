@@ -88,9 +88,10 @@ const run = async (hub, label) => {
 const check = async (bin, node, label) => {
   const hub = await start(bin);
   if (!hub.info.setupCompleted) die(`${label} asks for a new setup`, hub.log());
-  const right = await unlock(PASSWORD), wrong = await unlock("not-the-password");
+  // After a restart the hub gives out no session before the password has started it.
+  const wrong = await unlock("not-the-password"), page = await links(), on = await run(hub, label);
+  const right = await unlock(PASSWORD);
   if (right !== 200 || wrong !== 401) die(`${label}: unlock answers ${right} to the right password (200 expected), ${wrong} to a wrong one (401 expected)`);
-  const page = await links(), on = await run(hub, label);
   if (!on.running || on.node !== node) die(`${label}: running ${on.running}, on node ${on.node} instead of ${node}`, hub.log());
   await hub.stop();
   return { v: on.version, page, ...look() };
